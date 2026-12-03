@@ -80,6 +80,12 @@ namespace ShipPainter.Tests
             Check("inside walls are pink", Close(Of(Surface.Walls), "#FF8CC8"), Of(Surface.Walls).ToString());
             Check("floor is blue", Close(Of(Surface.Floor), "#7FB2FF"), Of(Surface.Floor).ToString());
             Check("outside is green", Close(Of(Surface.Outside), "#5CE070"), Of(Surface.Outside).ToString());
+            // what is actually drawn: every visible model in ShipInside (other mods put their own ship there) has our pieces
+            var shown = GameObject.Find(Painter.Ship + "/ShipInside").GetComponentsInChildren<MeshRenderer>(false).Where(r => r.enabled
+                && r.sharedMaterials.Any(m => m != null && (m.name.StartsWith("HangarShipRoomMetal") || m.name.StartsWith("HangarShipFloor") || m.name.StartsWith("HangarShipHull")))).ToList();
+            var unpainted = shown.Where(r => !r.sharedMaterials.Any(m => m != null && m.name.Contains("Ship Painter"))).Select(r => r.name).ToList();
+            Check("every visible wall model in the ship is painted", shown.Count > 0 && unpainted.Count == 0,
+                $"{shown.Count} visible: {string.Join(", ", shown.Select(r => r.name))}" + (unpainted.Count > 0 ? "; not painted: " + string.Join(", ", unpainted) : ""));
             Check("the support beams (same game material, not ours) keep their colour", beams == null || beams.color == beamsBefore, beams?.color.ToString());
             var l1 = GameObject.Find(Painter.LightPaths[0])?.GetComponent<Light>();
             Check("light 1 is red", l1 != null && Close(l1.color, "#FF6060"), l1?.color.ToString());

@@ -1,0 +1,16 @@
+[Info   :Ship Painter] Ship Painter 0.1.0 loaded
+[Info   :Ship Painter] ShipInside: split into 15 pieces (Inside walls 5, Outside 4, Floor 3, Ceiling 3), 25773 vertices, walls 3.93 m high
+[Info   :Ship Painter] Door: split into 8 pieces (Inside walls 3, Outside 2, Floor 2, Ceiling 1), 8845 vertices, walls 3.93 m high
+[Info   :Ship Painter] Floor: split into 7 pieces (Inside walls 3, Floor 2, Outside 2), 2564 vertices, walls 3.93 m high
+[Info   :Ship Painter] Roof: split into 4 pieces (Outside 2, Inside walls 1, Ceiling 1), 7292 vertices, walls 3.93 m high
+[Info   :Ship Painter] SideBack: split into 7 pieces (Inside walls 1, Floor 2, Ceiling 1, Outside 3), 4907 vertices, walls 3.93 m high
+[Info   :Ship Painter] SideLeft: split into 6 pieces (Outside 2, Inside walls 2, Floor 2), 6588 vertices, walls 3.93 m high
+[Info   :Ship Painter] SideRight: split into 7 pieces (Outside 2, Inside walls 2, Floor 2, Ceiling 1), 5990 vertices, walls 3.93 m high
+[Info   :Ship Painter] Floor: split into 8 pieces (Inside walls 3, Floor 3, Outside 2), 3071 vertices, walls 3.93 m high
+[Info   :Ship Painter] Wall: split into 9 pieces (Inside walls 3, Floor 3, Ceiling 1, Outside 2), 7458 vertices, walls 3.93 m high
+[Info   :Ship Painter] Wall: split into 8 pieces (Inside walls 3, Outside 2, Floor 2, Ceiling 1), 6898 vertices, walls 3.93 m high
+[Info   :Ship Painter] Roof: split into 5 pieces (Inside walls 2, Outside 2, Ceiling 1), 7920 vertices, walls 3.93 m high
+[Info   :Ship Painter] ShipHull: split into 1 pieces (Outside 1), 984 vertices, walls 3.93 m high
+[Info   :Ship Painter] Parts: 22 materials in 31 renderers
+[Info   :Ship Painter] The ship is ready to paint (112 ms, once per lobby)
+[Info   :Ship Painter] Paint ship button added to the pause menu

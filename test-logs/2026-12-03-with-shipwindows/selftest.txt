@@ -1,0 +1,88 @@
+DONE
+66 passed, 0 failed
+PASS the ship was split into painted pieces (85 pieces)
+PASS there is a piece for Inside walls
+PASS there is a piece for Floor
+PASS there is a piece for Ceiling
+PASS there is a piece for Outside
+painting again took 0.29 ms
+pictures: 0-game (4)
+setting 6 colours (each repaints) took 21.87 ms
+PASS inside walls are pink (RGBA(1.000, 0.549, 0.784, 1.000))
+PASS floor is blue (RGBA(0.498, 0.698, 1.000, 1.000))
+PASS outside is green (RGBA(0.361, 0.878, 0.439, 1.000))
+PASS every visible wall model in the ship is painted (6 visible: Door, SideBack, Floor, Wall, Wall, Roof)
+PASS the support beams (same game material, not ours) keep their colour (RGBA(0.840, 0.789, 0.709, 1.000))
+PASS light 1 is red (RGBA(1.000, 0.376, 0.376, 1.000))
+pictures: 1-painted (4)
+PASS empty puts the game's colour back (RGBA(1.000, 1.000, 1.000, 1.000))
+PASS a wrong value keeps the game's colour
+PASS a hex code without # works
+PASS there is a Paint ship button in the pause menu
+PASS it reads "> Paint ship" (> Paint ship)
+PASS no two pause-menu buttons are in the same place (647, 550, 453, 162, 356, 259)
+PASS it sits just above Quit
+picture: 3-pause-menu
+PASS the button opens the painter
+PASS the pause menu's buttons hide while it's open
+30 colour changes (like a drag) took 2.21 ms
+PASS the inside walls take the picked colour
+PASS the settings file isn't written while painting
+PASS Lights / All paints all six lights
+PASS Game's colour on light 2 only resets that one
+picture: 4-painter
+PASS Back closes the painter and shows the pause menu again
+PASS closing saves the paint job to the settings file
+PASS closing the pause menu closes the painter too
+share code: SP1-AgUCAAD_jMgQIDCrze8AAAAA
+PASS a share code reads back the same
+PASS an empty paint job has a code too
+PASS junk isn't taken as a code
+PASS spaces around a code are fine
+PASS a newer version's code still gives its colours
+PASS Copy code puts the code on the clipboard (SP1-AgUCAAD_jMgQIDCrze8AAAAA)
+PASS Paste code makes it this player's paint job
+PASS pasting something else changes nothing
+PASS a guest sees the host's paint job (RGBA(0.188, 0.376, 1.000, 1.000))
+PASS the host's unpainted parts show the game's own, not the guest's
+PASS while painting, a guest sees their own
+PASS after painting, the guest sees the host's again
+PASS with Show the host's paint job off, a guest sees their own
+PASS and on again, the host's
+PASS every part is found in the ship (22 materials)
+PASS the doors take their colour
+PASS the door buttons take theirs
+PASS the charger's black rubber (same game material) doesn't change (RGBA(0.180, 0.180, 0.180, 1.000))
+PASS the game's own BlackRubber material (used outside the ship too) doesn't change
+pictures: 5-parts (4)
+PASS parts are in the share code (SP1-AgD8PwD_TEz_pkz__0ym_0xM_0xM_6ZM__9Mpv9MTP-mTP__TP__TKYAAAAA)
+PASS Game's colour puts the doors back
+first pattern (made in code, UVs swapped) took 28.89 ms
+PASS the walls show the Hearts pattern (Ship Painter Hearts)
+PASS the floor shows wood planks
+PASS the walls keep their colour as a tint
+PASS the mesh's UVs swapped to flat ones for those surfaces
+PASS the normal map is off under a pattern
+pictures: 6-patterns (4)
+pictures: 6-wainscot (4)
+going through all 11 patterns on the walls took 132.86 ms (each made once)
+and again, already made: 44.00 ms
+PASS the picture shows in the painter's choices
+a 1600x900 picture, read, shrunk and shown, took 45 ms (once)
+PASS the walls show the picture, shrunk to 1024 wide (1024x576)
+30 colour changes with a picture on took 112.41 ms
+pictures: 7-picture (4)
+share code with patterns and a picture: SP1-AgcAAAD___-gcDwwQGr_AOw6lulQXm33A-eHNfASCq8DAAYCAA
+PASS the code reads back with the patterns and the picture (SP1-AgcAAAD___-gcDwwQGr_AOw6lulQXm33A-eHNfASCq8DAAYCAA)
+PASS pasting it finds the picture in the folder by its hash (picture:sp-test-picture.png)
+PASS before the picture arrives, the guest's walls have no picture
+PASS the floor pattern shows straight away
+PASS the picture arrives in pieces and shows (9 pieces of 4000 bytes, 33 KB)
+PASS > picks the first pattern (Stripes)
+PASS < from no pattern goes round to the last picture (picture:sp-test-picture.png)
+PASS Size goes to the next size (Large)
+picture: 8-painter-patterns
+PASS no pattern puts the game's own texture back (TexturesCom_FloorVinyl_512_roughness)
+PASS and the game's own UVs
+pictures: 2-outside (outside green with stripes, railings yellow, thrusters blue)
+PASS still painted after landing

@@ -38,8 +38,9 @@ namespace ShipPainter
         /// <summary>The game's materials that are walls, floors and ceilings.</summary>
         static bool Paintable(Material m) => m != null && (m.name.StartsWith("HangarShipRoomMetal") || m.name.StartsWith("HangarShipFloor") || m.name.StartsWith("HangarShipHull"));
 
-        /// <summary>Null if the renderer has no readable mesh, or nothing paintable.</summary>
-        internal static Splitter Make(Renderer r, Bounds room, Transform ship)
+        /// <summary>Null if the renderer has no readable mesh, or nothing paintable. <paramref name="levels"/>: the floor's height
+        /// and the walls' height to use (the game's own ship's, so patterns line up across other mods' pieces); null: measure them.</summary>
+        internal static Splitter Make(Renderer r, Bounds room, Transform ship, (float floorY, float wallH)? levels = null)
         {
             var mf = r != null ? r.GetComponent<MeshFilter>() : null;
             var mesh = mf != null ? mf.sharedMesh : null;
@@ -78,6 +79,7 @@ namespace ShipPainter
             sp.FloorY = floorN > 0 ? floorSum / floorN : Local(room.min).y;
             float ceil = ceilN > 0 ? ceilSum / ceilN : Local(room.max).y;
             sp.WallHeight = Mathf.Max(1f, ceil - sp.FloorY);
+            if (levels is (float f, float h)) { sp.FloorY = f; sp.WallHeight = h; }
 
             // vertex lists: the game's own first (unpainted pieces keep using them), then three of our own per painted triangle
             var pos = new List<Vector3>(verts);
