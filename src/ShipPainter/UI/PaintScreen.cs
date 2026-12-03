@@ -15,7 +15,7 @@ namespace ShipPainter
     /// closes (not on every drag, which would write the file many times a second).</summary>
     internal static class PaintScreen
     {
-        const float W = 440, H = 752;
+        const float W = 440, H = 794;
         /// <summary>Rows: the four surfaces, the lights, then every part (Parts.All).</summary>
         static readonly string[] RowLabels = new[] { "Inside walls", "Floor", "Ceiling", "Outside", "Lights" }.Concat(Parts.All.Select(p => p.Label)).ToArray();
         const int LightsRow = 4, FirstPart = 5;
@@ -26,7 +26,8 @@ namespace ShipPainter
         static readonly Image[] swatches = new Image[RowLabels.Length];
         static readonly TextMeshProUGUI[] swatchText = new TextMeshProUGUI[RowLabels.Length];
         static readonly UiButton[] lightTabs = new UiButton[7];   // 0 = all, 1..6
-        static GameObject lightRow;
+        static GameObject lightRow, patternRow;
+        static UiButton patternName, patternSize;
         static ColorPicker picker;
         static int row, light;    // light: 0 = all six, 1..6 = one
         static float bgAlpha = -1;
@@ -75,6 +76,11 @@ namespace ShipPainter
                 int k = i;
                 lightTabs[i] = Ui.Button(Ui.TL("Light" + i, lightRow.transform, i == 0 ? 0 : 66 + (i - 1) * 50, 0, i == 0 ? 60 : 46, 32), i == 0 ? "All" : i.ToString(), () => SelectLight(k), 16);
             }
+            patternRow = Ui.TL("Pattern", panel, 14, below + 4, W - 28, 32).gameObject;
+            Ui.Button(Ui.TL("Prev", patternRow.transform, 0, 0, 36, 32), "<", () => NextPattern(-1), 18);
+            patternName = Ui.Button(Ui.TL("Name", patternRow.transform, 42, 0, 214, 32), "", () => NextPattern(1), 14);
+            Ui.Button(Ui.TL("Next", patternRow.transform, 262, 0, 36, 32), ">", () => NextPattern(1), 18);
+            patternSize = Ui.Button(Ui.TL("Size", patternRow.transform, 304, 0, W - 28 - 304, 32), "", NextSize, 14);
             picker = new ColorPicker(panel, 14, below + 44, 170);
             picker.Changed += c => { if (!quiet) SetColour("#" + ColorUtility.ToHtmlStringRGB(c)); };
             float y = below + 44 + 180;
@@ -82,8 +88,9 @@ namespace ShipPainter
             Ui.Button(Ui.TL("Back", panel, W - 134, y, 120, 34), "Back", Back, 16);
             Ui.Button(Ui.TL("Copy", panel, 14, y + 42, 160, 34), "Copy code", Copy, 16);
             Ui.Button(Ui.TL("Paste", panel, 182, y + 42, 160, 34), "Paste code", Paste, 16);
-            status = Ui.Text(Ui.TL("Status", panel, 14, y + 80, W - 28, 20), "", 13, TextAlignmentOptions.Left, Ui.TextBright);
-            hint = Ui.Text(Ui.TL("Hint", panel, 14, y + 102, W - 28, 48), "", 13, TextAlignmentOptions.TopLeft, Ui.TextCol);
+            Ui.Button(Ui.TL("Folder", panel, 14, y + 84, 200, 34), "Pictures folder", OpenFolder, 16);
+            status = Ui.Text(Ui.TL("Status", panel, 14, y + 122, W - 28, 20), "", 13, TextAlignmentOptions.Left, Ui.TextBright);
+            hint = Ui.Text(Ui.TL("Hint", panel, 14, y + 144, W - 28, 48), "", 13, TextAlignmentOptions.TopLeft, Ui.TextCol);
             hint.enableWordWrapping = true;
             root.gameObject.SetActive(false);
             Plugin.Log.LogInfo("Paint ship button added to the pause menu");
@@ -151,6 +158,7 @@ namespace ShipPainter
             row = r;
             for (int i = 0; i < rows.Length; i++) Ui.SetOn(rows[i], i == r);
             lightRow.SetActive(r == LightsRow);
+            patternRow.SetActive(r < LightsRow);
             SelectLight(light);
         }
 
@@ -167,19 +175,61 @@ namespace ShipPainter
         /// <summary>The whole paint job as a share code, to the clipboard.</summary>
         internal static void Copy()
         {
-            var code = PaintJob.FromSettings().ToCode();
+            var job = PaintJob.FromSettings();
+            var code = job.ToCode();
             GUIUtility.systemCopyBuffer = code;
-            status.text = "Copied: " + code;
+            status.text = job.Looks.Any(l => l.IsPicture) ? "Copied (a friend needs the same picture files)" : "Copied: " + code;
         }
 
         /// <summary>A share code from the clipboard becomes this player's paint job.</summary>
         internal static void Paste()
         {
             if (!PaintJob.TryParse(GUIUtility.systemCopyBuffer, out var job)) { status.text = "The clipboard has no Ship Painter code (they start SP1-)"; return; }
-            job.ToSettings();
+            int missing = job.ToSettings();
             quiet = true; picker.Set(Shown(row)); quiet = false;
             Refresh();
-            status.text = "Pasted";
+            status.text = missing == 0 ? "Pasted" : $"Pasted; {missing} picture(s) in it aren't in your Pictures folder";
+        }
+
+        /// <summary>The choices for a surface: no pattern, the built-in ones, then the player's pictures (the folder is read each time).</summary>
+        static List<string> PatternChoices() => new[] { "" }.Concat(Patterns.All.Select(p => p.ToString()))
+            .Concat(Pictures.Files().Select(f => Settings.PicturePrefix + f)).ToList();
+
+        static string PatternLabel(string v)
+        {
+            if (string.IsNullOrWhiteSpace(v)) return "No pattern";
+            if (v.StartsWith(Settings.PicturePrefix, StringComparison.OrdinalIgnoreCase)) return "Picture: " + v.Substring(Settings.PicturePrefix.Length);
+            return Patterns.TryParse(v, out var p) ? Patterns.Label(p) : v;
+        }
+
+        /// <summary>The next (or previous) pattern or picture on the selected surface.</summary>
+        internal static void NextPattern(int dir)
+        {
+            if (row >= LightsRow) return;
+            var e = Settings.PatternOf[(Surface)row];
+            var all = PatternChoices();
+            int i = all.FindIndex(x => string.Equals(x, e.Value?.Trim() ?? "", StringComparison.OrdinalIgnoreCase));
+            i = ((i < 0 ? 0 : i + dir) % all.Count + all.Count) % all.Count;
+            e.Value = all[i];
+            if (all[i].StartsWith(Settings.PicturePrefix) && Painter.PatternShown((Surface)row) == null)
+                status.text = "That picture couldn't be read (PNG or JPG only)";
+            else status.text = all.Count == 1 + Patterns.All.Length && i == 0 ? "Put your own PNG or JPG pictures in the Pictures folder" : "";
+            Refresh();
+        }
+
+        internal static void NextSize()
+        {
+            if (row >= LightsRow) return;
+            var e = Settings.SizeOf[(Surface)row];
+            e.Value = Settings.SizeNames[(Settings.SizeIndex(e.Value) + 1) % Settings.SizeNames.Length];
+            Refresh();
+        }
+
+        static void OpenFolder()
+        {
+            Pictures.MakeFolder();
+            Application.OpenURL("file:///" + Pictures.Folder.Replace(System.IO.Path.DirectorySeparatorChar, '/'));
+            status.text = "Put PNG or JPG pictures there, then pick them with < >";
         }
 
         /// <summary>The settings the selected row changes.</summary>
@@ -212,6 +262,13 @@ namespace ShipPainter
                 swatchText[i].text = own ? "game" : "";
                 var c = swatches[i].color;
                 swatchText[i].color = c.r * 0.3f + c.g * 0.59f + c.b * 0.11f > 0.5f ? Color.black : Color.white;
+            }
+            if (row < LightsRow)
+            {
+                var s = (Surface)row;
+                var v = Settings.PatternOf[s].Value;
+                patternName.Label.text = PatternLabel(v);
+                patternSize.Label.text = string.IsNullOrWhiteSpace(v) ? "" : "Size: " + Settings.SizeNames[Settings.SizeIndex(Settings.SizeOf[s].Value)];
             }
         }
     }

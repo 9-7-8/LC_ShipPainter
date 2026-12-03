@@ -42,7 +42,7 @@ namespace ShipPainter
             {
                 var r = GameObject.Find(path)?.GetComponent<Renderer>();
                 if (r == null) { Plugin.Log.LogWarning($"{path} wasn't found, so it isn't painted"); continue; }
-                try { var s = Splitter.Make(r, room); if (s != null) split.Add(s); }
+                try { var s = Splitter.Make(r, room, ship.transform); if (s != null) split.Add(s); }
                 catch (Exception e) { Plugin.Log.LogError($"Couldn't split {path}, so it isn't painted: {e}"); }
             }
             try { parts = PartPainter.Make(ship); }
@@ -78,6 +78,9 @@ namespace ShipPainter
             return Settings.Parse(Settings.Colours[s].Value) ?? Color.gray;
         }
 
+        /// <summary>The pattern or picture a surface shows now (null: the game's own texture).</summary>
+        internal static Texture PatternShown(Surface s) => split.Select(sp => sp.Showing(s)).FirstOrDefault(t => t != null);
+
         /// <summary>The colour a part shows now (grey if it isn't in this ship).</summary>
         internal static Color PartShown(int i) => parts?.Shown(i) ?? Settings.Parse(Settings.PartColours[i].Value) ?? Color.gray;
         internal static int PartMaterials => parts?.Copies.Count ?? 0;
@@ -100,6 +103,29 @@ namespace ShipPainter
                 var c = job.Surface(s);
                 foreach (var sp in split) sp.Paint(s, c);
             }
+            float wallH = split.Count > 0 ? split[0].WallHeight : 3.5f;
+            var inUse = new HashSet<string>();
+            foreach (var s in Surfaces.All)
+            {
+                var look = job.Looks[(int)s];
+                Texture tex = null; float aspect = 1; bool whole = false;
+                if (look.IsPicture)
+                {
+                    var e = Pictures.ByHash(look.Hash);
+                    if (e != null) { tex = e.Texture; aspect = e.Aspect; inUse.Add(e.Hash); }
+                    else if (ShowingHosts) PictureShare.Want(look.Hash);   // shown when it arrives
+                }
+                else if (look.Kind != 0)
+                {
+                    tex = Patterns.Texture(look.Pattern);
+                    aspect = Patterns.Aspect(look.Pattern);
+                    whole = Patterns.WholeWall(look.Pattern) && (s == Surface.Walls || s == Surface.Outside);
+                }
+                float tileH = whole ? wallH : wallH / Settings.SizeRepeats[Mathf.Clamp(look.Size, 0, Settings.SizeRepeats.Length - 1)];
+                var scale = new Vector2(1f / (tileH * aspect), 1f / tileH);
+                foreach (var sp in split) sp.Pattern(s, tex, scale);
+            }
+            Pictures.UnloadAllBut(inUse);
             if (parts != null) for (int i = 0; i < job.Parts.Length; i++) parts.Paint(i, job.Part(i));
             for (int i = 0; i < lights.Count && i < job.Lights.Length; i++)
                 if (lights[i].light != null) lights[i].light.color = job.Light(i) ?? lights[i].original;
@@ -111,7 +137,7 @@ namespace ShipPainter
     {
         static void Postfix()
         {
-            try { HostPaint.Init(); } catch (Exception e) { Plugin.Log.LogError("Couldn't set up sharing the host's paint job: " + e); }
+            try { PictureShare.Init(); HostPaint.Init(); } catch (Exception e) { Plugin.Log.LogError("Couldn't set up sharing the host's paint job: " + e); }
             try { Painter.OnShipLoaded(); }
             catch (Exception e) { Plugin.Log.LogError("Painting the ship failed, so it keeps the game's look: " + e); }
         }
