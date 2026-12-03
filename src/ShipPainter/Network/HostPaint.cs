@@ -44,7 +44,9 @@ namespace ShipPainter
         static void Received(string code)
         {
             if (!PaintJob.TryParse(code, out var job)) { Plugin.Log.LogWarning("The host sent a paint job this version can't read; showing your own"); return; }
+            bool first = Hosts == null;
             Hosts = job;
+            if (first) Plugin.Log.LogInfo(Settings.ShowHosts.Value ? "Showing the host's paint job" : "Got the host's paint job (not shown: Show the host's paint job is off)");
             Painter.ApplyAll();
         }
 
