@@ -15,9 +15,10 @@ namespace ShipPainter
     /// closes (not on every drag, which would write the file many times a second).</summary>
     internal static class PaintScreen
     {
-        const float W = 440, H = 640;
-        static readonly string[] RowLabels = { "Inside walls", "Floor", "Ceiling", "Outside", "Lights" };
-        const int LightsRow = 4;
+        const float W = 440, H = 752;
+        /// <summary>Rows: the four surfaces, the lights, then every part (Parts.All).</summary>
+        static readonly string[] RowLabels = new[] { "Inside walls", "Floor", "Ceiling", "Outside", "Lights" }.Concat(Parts.All.Select(p => p.Label)).ToArray();
+        const int LightsRow = 4, FirstPart = 5;
 
         static QuickMenuManager menu;
         static RectTransform root, panel;
@@ -53,31 +54,36 @@ namespace ShipPainter
             Ui.Box(panel, Ui.Panel);
 
             Ui.Text(Ui.TL("Title", panel, 14, 10, W - 28, 34), "Paint the ship", 24, TextAlignmentOptions.Left, Ui.TextCol);
+            const float cell = (W - 28 - 8) / 2;
             for (int i = 0; i < RowLabels.Length; i++)
             {
                 int k = i;
-                float top = 54 + i * 40;
-                rows[i] = Ui.Button(Ui.TL("Row" + i, panel, 14, top, 280, 36), RowLabels[i], () => Select(k), 17);
+                var rt = Ui.TL("Row" + i, panel, 14 + (i % 2) * (cell + 8), 54 + (i / 2) * 36, cell, 32);
+                rows[i] = Ui.Button(rt, RowLabels[i], () => Select(k), 14);
                 rows[i].Label.alignment = TextAlignmentOptions.Left;
-                rows[i].Label.margin = new Vector4(12, 0, 6, 0);
-                var sw = Ui.TL("Swatch" + i, panel, 302, top, W - 316, 36);
+                rows[i].Label.margin = new Vector4(8, 0, 58, 0);
+                var sw = Ui.TL("Swatch", rt, cell - 54, 5, 48, 22);
                 swatches[i] = Ui.Box(sw, Color.gray);
-                swatchText[i] = Ui.Text(sw, "", 14, TextAlignmentOptions.Center, Color.white);
+                swatches[i].raycastTarget = false;
+                swatchText[i] = Ui.Text(sw, "", 11, TextAlignmentOptions.Center, Color.white);
+                swatchText[i].margin = Vector4.zero;
             }
-            lightRow = Ui.TL("Lights", panel, 14, 258, W - 28, 32).gameObject;
+            float below = 54 + ((RowLabels.Length + 1) / 2) * 36;
+            lightRow = Ui.TL("Lights", panel, 14, below + 4, W - 28, 32).gameObject;
             for (int i = 0; i <= 6; i++)
             {
                 int k = i;
                 lightTabs[i] = Ui.Button(Ui.TL("Light" + i, lightRow.transform, i == 0 ? 0 : 66 + (i - 1) * 50, 0, i == 0 ? 60 : 46, 32), i == 0 ? "All" : i.ToString(), () => SelectLight(k), 16);
             }
-            picker = new ColorPicker(panel, 14, 302, 170);
+            picker = new ColorPicker(panel, 14, below + 44, 170);
             picker.Changed += c => { if (!quiet) SetColour("#" + ColorUtility.ToHtmlStringRGB(c)); };
-            Ui.Button(Ui.TL("Game", panel, 14, 486, 200, 34), "Game's colour", () => SetColour(""), 16);
-            Ui.Button(Ui.TL("Back", panel, W - 134, 486, 120, 34), "Back", Back, 16);
-            Ui.Button(Ui.TL("Copy", panel, 14, 528, 160, 34), "Copy code", Copy, 16);
-            Ui.Button(Ui.TL("Paste", panel, 182, 528, 160, 34), "Paste code", Paste, 16);
-            status = Ui.Text(Ui.TL("Status", panel, 14, 566, W - 28, 20), "", 13, TextAlignmentOptions.Left, Ui.TextBright);
-            hint = Ui.Text(Ui.TL("Hint", panel, 14, 588, W - 28, 48), "", 13, TextAlignmentOptions.TopLeft, Ui.TextCol);
+            float y = below + 44 + 180;
+            Ui.Button(Ui.TL("Game", panel, 14, y, 200, 34), "Game's colour", () => SetColour(""), 16);
+            Ui.Button(Ui.TL("Back", panel, W - 134, y, 120, 34), "Back", Back, 16);
+            Ui.Button(Ui.TL("Copy", panel, 14, y + 42, 160, 34), "Copy code", Copy, 16);
+            Ui.Button(Ui.TL("Paste", panel, 182, y + 42, 160, 34), "Paste code", Paste, 16);
+            status = Ui.Text(Ui.TL("Status", panel, 14, y + 80, W - 28, 20), "", 13, TextAlignmentOptions.Left, Ui.TextBright);
+            hint = Ui.Text(Ui.TL("Hint", panel, 14, y + 102, W - 28, 48), "", 13, TextAlignmentOptions.TopLeft, Ui.TextCol);
             hint.enableWordWrapping = true;
             root.gameObject.SetActive(false);
             Plugin.Log.LogInfo("Paint ship button added to the pause menu");
@@ -180,6 +186,7 @@ namespace ShipPainter
         static IEnumerable<ConfigEntry<string>> Entries()
         {
             if (row < LightsRow) return new[] { Settings.Colours[(Surface)row] };
+            if (row >= FirstPart) return new[] { Settings.PartColours[row - FirstPart] };
             return light == 0 ? Settings.Lights : new[] { Settings.Lights[light - 1] };
         }
 
@@ -191,15 +198,18 @@ namespace ShipPainter
         }
 
         /// <summary>The colour a row shows on the ship now (for lights: the selected one, or light 1 for all).</summary>
-        static Color Shown(int r) => r < LightsRow ? Painter.Shown((Surface)r) : Painter.LightShown(r == row && light > 0 ? light - 1 : 0);
+        static Color Shown(int r) => r < LightsRow ? Painter.Shown((Surface)r) : r >= FirstPart ? Painter.PartShown(r - FirstPart)
+            : Painter.LightShown(r == row && light > 0 ? light - 1 : 0);
 
         static void Refresh()
         {
             for (int i = 0; i < rows.Length; i++)
             {
                 swatches[i].color = Shown(i);
-                bool own = i < LightsRow ? Settings.Parse(Settings.Colours[(Surface)i].Value) == null : Settings.Lights.All(l => Settings.Parse(l.Value) == null);
-                swatchText[i].text = own ? "game's" : "";
+                bool own = i < LightsRow ? Settings.Parse(Settings.Colours[(Surface)i].Value) == null
+                    : i >= FirstPart ? Settings.Parse(Settings.PartColours[i - FirstPart].Value) == null
+                    : Settings.Lights.All(l => Settings.Parse(l.Value) == null);
+                swatchText[i].text = own ? "game" : "";
                 var c = swatches[i].color;
                 swatchText[i].color = c.r * 0.3f + c.g * 0.59f + c.b * 0.11f > 0.5f ? Color.black : Color.white;
             }

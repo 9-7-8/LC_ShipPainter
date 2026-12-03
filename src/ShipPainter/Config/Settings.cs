@@ -10,6 +10,7 @@ namespace ShipPainter
     {
         internal static readonly Dictionary<Surface, ConfigEntry<string>> Colours = new Dictionary<Surface, ConfigEntry<string>>();
         internal static readonly ConfigEntry<string>[] Lights = new ConfigEntry<string>[Painter.LightPaths.Length];
+        internal static readonly ConfigEntry<string>[] PartColours = new ConfigEntry<string>[ShipPainter.Parts.All.Length];
         internal static readonly List<string> Live = new List<string>();
         internal static ConfigFile File;
         internal static ConfigEntry<bool> ShowHosts;
@@ -26,6 +27,12 @@ namespace ShipPainter
             {
                 Lights[i] = c.Bind("Lights", "Light" + (i + 1), "", $"The colour of the ship's ceiling light {i + 1} (of {Lights.Length}), as a hex code like #FFE0C0. Empty: the game's own.");
                 Live.Add("Lights/Light" + (i + 1));
+            }
+            for (int i = 0; i < PartColours.Length; i++)
+            {
+                var part = ShipPainter.Parts.All[i];
+                PartColours[i] = c.Bind("Parts", part.Key, "", $"The colour of the ship's {part.Label.ToLowerInvariant()}, as a hex code like #FF88CC. It tints the game's own texture. Empty: the game's own colour.");
+                Live.Add("Parts/" + part.Key);
             }
             ShowHosts = c.Bind("Lobby", "ShowHostsPaintJob", true, "In someone else's lobby, show the host's paint job (everyone then sees the same ship). Off: you see your own colours there, and only you see them.");
             Live.Add("Lobby/ShowHostsPaintJob");

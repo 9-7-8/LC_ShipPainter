@@ -6,8 +6,9 @@ lobby. Based on [ShipColors](https://github.com/darmuh/ShipColors) by darmuh (MI
 OpenLib dependency.
 
 ## What works now (0.1.0 in progress)
-**The painter:** pause menu > **Paint ship** opens a panel on the left: pick Inside walls, Floor, Ceiling, Outside or Lights (all six
-or one), then a colour (square + hue bar, hex box, Random). **Game's colour** puts the game's own back; **Back** returns to the pause
+**The painter:** pause menu > **Paint ship** opens a panel on the left: pick Inside walls, Floor, Ceiling, Outside, Lights (all six
+or one) or one of the ship's parts (doors, door buttons, desk, control panel, monitors, terminal, charger, storage closet, bunk beds
+and file cabinet, beams, railings, thrusters), then a colour (square + hue bar, hex box, Random). **Game's colour** puts the game's own back; **Back** returns to the pause
 menu. The menu's dark background is hidden while it's open, so the ship itself is the preview. The choices are saved to the settings
 file when the panel closes. **Copy code** puts the whole paint job on the clipboard as a share code (`SP1-...`); **Paste code** makes
 a code from the clipboard your paint job.
@@ -22,10 +23,10 @@ The same colours are settings too (the settings file or LethalConfig (each a hex
 |---|---|
 | Colours | `Walls` (inside walls), `Floor`, `Ceiling`, `Outside` |
 | Lights | `Light1` to `Light6`: the six ceiling lights (ShipColors' order) |
+| Parts | `Doors`, `DoorPanel`, `Desk`, `ControlPanel`, `Monitors`, `Terminal`, `Charger`, `Closet`, `Bunkbeds`, `Beams`, `Railings`, `Thrusters` |
 | Lobby | `ShowHostsPaintJob` (on): show the host's paint job in someone else's lobby |
 
-Next: the rest of ShipColors'
-parts (doors, desk, lockers...), then patterns and pictures.
+Next: furniture bought from the store, hiding objects (ShipColors' visibility settings), then patterns and pictures.
 
 ## How it works
 The ship's walls can't simply be recoloured: one mesh (`Environment/HangarShip/ShipInside`) is both the inside and the outside,
@@ -44,8 +45,15 @@ The painter's button is a copy of the pause menu's Quit button put just above it
 same way LethalConfig adds its button, so both fit). While it's open, `BepInEx`'s `SaveOnConfigSet` is off, so dragging the colour
 doesn't write the file many times a second; closing saves once.
 
-**Sharing:** a paint job is a share code: `SP1-` + base64url of version (1), a 16-bit mask of the painted slots (4 surfaces, 6
-lights), then r, g, b per painted slot. Later versions add fields after these, so older versions still read the colours. Two Netcode
+**Parts** (`Ship/Parts.cs`, the list follows ShipColors' "shared textures"): each part is some objects under
+`Environment/HangarShip` (by path) and which of their materials are painted. The game shares those materials with other places (the
+facility uses `BlackRubber`, `DarkSteel`...), and ShipColors' shared mode recolours them everywhere; Ship Painter gives each part its
+own copy of each material instead, used by every renderer of that part (so renderers that shared a material still share one and the
+ship draws as before). A part another ship mod has removed is skipped and logged. Finding the ship's surfaces and parts takes about
+30 ms, once per lobby.
+
+**Sharing:** a paint job is a share code: `SP1-` + base64url of version (1), a 32-bit mask of the painted slots (4 surfaces, 6
+lights, then the parts in order; new parts only ever go at the end), then r, g, b per painted slot. Later versions add fields after these, so older versions still read the colours. Two Netcode
 named messages: `ShipPainter.Ask` (a guest, when the lobby loads, asks the host) and `ShipPainter.Job` (the host's code, to that
 guest, and to everyone each time the host's paint job changes: when the painter closes, or a setting changes outside it).
 Nothing is sent if the code hasn't changed.
@@ -77,6 +85,11 @@ an empty job has a code, junk isn't taken, a newer version's code still gives it
 host's code fed in as if received): the host's paint job shows, unpainted parts show the game's own, the guest's own shows while
 painting and with the setting off. [Painter](test-logs/2026-12-03-host-paint-job/painter.png). Sending between two real players
 is not tested yet (needs the 2-client test).
+
+2026-12-03, parts: **48/48** ([selftest.txt](test-logs/2026-12-03-parts/selftest.txt)): every part is found, the doors and door
+buttons take their colours, the charger's `BlackRubber` and the game's own `BlackRubber` material don't change, parts are in the
+share code, Game's colour puts them back. Pictures: [every part painted](test-logs/2026-12-03-parts/parts.png),
+[painter](test-logs/2026-12-03-parts/painter.png).
 
 Earlier probes: HDRP decals were tried first and dropped (they also paint the floor and furniture in front of a wall).
 

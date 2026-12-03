@@ -40,6 +40,7 @@ namespace ShipPainter.Tests
             try { InOrbit(); } catch (Exception e) { Check("orbit part ran", false, e.ToString()); }
             yield return Painter_();
             try { SharedJob(); } catch (Exception e) { Check("share code part ran", false, e.ToString()); }
+            try { PartsTest(); } catch (Exception e) { Check("parts part ran", false, e.ToString()); }
             for (float t = 0; t < 300 && !sor.shipHasLanded; t += 1f) yield return new WaitForSecondsRealtime(1f);
             yield return new WaitForSecondsRealtime(4f);
             yield return Landed();
@@ -196,6 +197,34 @@ namespace ShipPainter.Tests
             Painter.ApplyAll();
             foreach (var su in Surfaces.All) Set(su, "");
             foreach (var l in Settings.Lights) l.Value = "";
+        }
+
+        /// <summary>The ship's other parts: each found, painted on its own (not the same game material elsewhere), reset, in codes.</summary>
+        void PartsTest()
+        {
+            var missing = Enumerable.Range(0, Parts.All.Length).Where(i => !Painter.PartFound(i)).Select(i => Parts.All[i].Label).ToList();
+            Check("every part is found in the ship", missing.Count == 0, missing.Count == 0 ? $"{Painter.PartMaterials} materials" : "missing: " + string.Join(", ", missing));
+            int doors = Array.FindIndex(Parts.All, p => p.Key == "Doors"), panel = Array.FindIndex(Parts.All, p => p.Key == "DoorPanel");
+            var charger = GameObject.Find(Painter.Ship + "/ShipModels2b/ChargeStation")?.GetComponent<Renderer>();
+            Color RubberOn(Renderer r) => r.sharedMaterials.First(m => m != null && Parts.BaseName(m) == "BlackRubber").color;
+            var chargerRubber = charger != null ? RubberOn(charger) : Color.clear;
+            var gameRubber = Resources.FindObjectsOfTypeAll<Material>().FirstOrDefault(m => m.name == "BlackRubber");
+            var gameRubberColour = gameRubber != null ? gameRubber.color : Color.clear;
+            Settings.PartColours[doors].Value = "#E040A0";
+            Settings.PartColours[panel].Value = "#40E0FF";
+            var door = GameObject.Find(Painter.Ship + "/AnimatedShipDoor/HangarDoorLeft (1)")?.GetComponent<Renderer>();
+            Check("the doors take their colour", door != null && door.sharedMaterials.Any(m => Close(m.color, "#E040A0")));
+            Check("the door buttons take theirs", Close(Painter.PartShown(panel), "#40E0FF"));
+            Check("the charger's black rubber (same game material) doesn't change", charger == null || RubberOn(charger) == chargerRubber, charger == null ? "no charger" : RubberOn(charger).ToString());
+            Check("the game's own BlackRubber material (used outside the ship too) doesn't change", gameRubber == null || gameRubber.color == gameRubberColour);
+            for (int i = 0; i < Parts.All.Length; i++) Settings.PartColours[i].Value = "#" + ColorUtility.ToHtmlStringRGB(Color.HSVToRGB(i / (float)Parts.All.Length, 0.7f, 1f));
+            var b = Room();
+            Shoot("5-parts", new Vector3(b.center.x, b.min.y + 1.6f, b.center.z), new[] { Vector3.right, Vector3.left, Vector3.forward, Vector3.back });
+            var code = PaintJob.FromSettings().ToCode();
+            Check("parts are in the share code", PaintJob.TryParse(code, out var job) && Close(job.Part(doors).Value, "#" + ColorUtility.ToHtmlStringRGB(Color.HSVToRGB(doors / (float)Parts.All.Length, 0.7f, 1f))), code);
+            Settings.PartColours[doors].Value = "";
+            Check("Game's colour puts the doors back", door != null && !door.sharedMaterials.Any(m => Close(m.color, "#E040A0")) && !Close(Painter.PartShown(doors), "#" + ColorUtility.ToHtmlStringRGB(Color.HSVToRGB(doors / (float)Parts.All.Length, 0.7f, 1f))));
+            foreach (var p in Settings.PartColours) p.Value = "";
         }
 
         static GameObject FindIn(Transform t, string name)
