@@ -1,0 +1,85 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using HarmonyLib;
+using UnityEngine;
+
+namespace ShipPainter
+{
+    /// <summary>Finds the ship's surfaces once each time the ship loads, and paints them.</summary>
+    internal static class Painter
+    {
+        internal const string Ship = "Environment/HangarShip";
+        /// <summary>The renderers whose walls, floors and ceilings are split up (found by path, as in ShipColors).</summary>
+        static readonly string[] Meshes = { Ship + "/ShipInside", Ship + "/ShipHull" };
+        /// <summary>The six ceiling lights, in ShipColors' order (front to back, left then right).</summary>
+        internal static readonly string[] LightPaths =
+        {
+            Ship + "/ShipElectricLights/Area Light (3)", Ship + "/ShipElectricLights/Area Light (4)", Ship + "/ShipElectricLights/Area Light (5)",
+            Ship + "/ShipElectricLights/Area Light (9)", Ship + "/ShipElectricLights/Area Light (8)", Ship + "/ShipElectricLights/Area Light (7)",
+        };
+
+        static readonly List<Splitter> split = new List<Splitter>();
+        static readonly List<(Light light, Color original)> lights = new List<(Light, Color)>();
+        static GameObject shipNow;
+
+        internal static int Pieces => split.Sum(s => s.Parts.Count);
+
+        /// <summary>Once per ship (the scene's ship is new for each lobby).</summary>
+        internal static void OnShipLoaded()
+        {
+            var ship = GameObject.Find(Ship);
+            if (ship == null) { Plugin.Log.LogWarning("The ship wasn't found, so nothing is painted"); return; }
+            if (ship == shipNow) { ApplyAll(); return; }
+            Forget();
+            shipNow = ship;
+            var roomCollider = GameObject.Find(Ship + "/ShipInnerRoomBoundsTrigger")?.GetComponent<Collider>();
+            if (roomCollider == null) Plugin.Log.LogWarning("The ship's inner room wasn't found: everything counts as the outside");
+            var room = roomCollider != null ? roomCollider.bounds : new Bounds(ship.transform.position + Vector3.up * 1000f, Vector3.zero);
+            foreach (var path in Meshes)
+            {
+                var r = GameObject.Find(path)?.GetComponent<Renderer>();
+                if (r == null) { Plugin.Log.LogWarning($"{path} wasn't found, so it isn't painted"); continue; }
+                try { var s = Splitter.Make(r, room); if (s != null) split.Add(s); }
+                catch (Exception e) { Plugin.Log.LogError($"Couldn't split {path}, so it isn't painted: {e}"); }
+            }
+            foreach (var path in LightPaths)
+            {
+                var l = GameObject.Find(path)?.GetComponent<Light>();
+                if (l != null) lights.Add((l, l.color)); else lights.Add((null, Color.white));
+            }
+            ApplyAll();
+        }
+
+        static void Forget()
+        {
+            foreach (var s in split) { try { s.Undo(); } catch { } }
+            split.Clear();
+            lights.Clear();
+            shipNow = null;
+        }
+
+        /// <summary>Paints everything from the settings. Cheap: only colours change.</summary>
+        internal static void ApplyAll()
+        {
+            if (shipNow == null) return;
+            foreach (var s in Surfaces.All)
+            {
+                var c = Settings.Parse(Settings.Colours[s].Value);
+                foreach (var sp in split) sp.Paint(s, c);
+            }
+            for (int i = 0; i < lights.Count && i < Settings.Lights.Length; i++)
+                if (lights[i].light != null) lights[i].light.color = Settings.Parse(Settings.Lights[i].Value) ?? lights[i].original;
+        }
+    }
+
+    [HarmonyPatch(typeof(StartOfRound), nameof(StartOfRound.Start))]
+    internal static class ShipLoadedPatch
+    {
+        static void Postfix()
+        {
+            try { Painter.OnShipLoaded(); }
+            catch (Exception e) { Plugin.Log.LogError("Painting the ship failed, so it keeps the game's look: " + e); }
+        }
+    }
+}

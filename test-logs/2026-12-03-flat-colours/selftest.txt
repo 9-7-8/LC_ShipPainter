@@ -1,0 +1,21 @@
+DONE
+14 passed, 0 failed
+PASS the ship was split into painted pieces (16 pieces)
+PASS there is a piece for Inside walls
+PASS there is a piece for Floor
+PASS there is a piece for Ceiling
+PASS there is a piece for Outside
+painting again took 0.19 ms
+pictures: 0-game (4)
+setting 6 colours (each repaints) took 16.71 ms
+PASS inside walls are pink (RGBA(1.000, 0.549, 0.784, 1.000))
+PASS floor is blue (RGBA(0.498, 0.698, 1.000, 1.000))
+PASS outside is green (RGBA(0.361, 0.878, 0.439, 1.000))
+PASS the support beams (same game material, not ours) keep their colour (RGBA(0.840, 0.789, 0.709, 1.000))
+PASS light 1 is red (RGBA(1.000, 0.376, 0.376, 1.000))
+pictures: 1-painted (4)
+PASS empty puts the game's colour back (RGBA(1.000, 1.000, 1.000, 1.000))
+PASS a wrong value keeps the game's colour
+PASS a hex code without # works
+pictures: 2-outside, from the player's camera
+PASS still painted after landing
