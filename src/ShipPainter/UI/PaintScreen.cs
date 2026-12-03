@@ -15,7 +15,7 @@ namespace ShipPainter
     /// closes (not on every drag, which would write the file many times a second).</summary>
     internal static class PaintScreen
     {
-        const float W = 440, H = 590;
+        const float W = 440, H = 640;
         static readonly string[] RowLabels = { "Inside walls", "Floor", "Ceiling", "Outside", "Lights" };
         const int LightsRow = 4;
 
@@ -31,6 +31,7 @@ namespace ShipPainter
         static float bgAlpha = -1;
         static bool saveWas;
         static bool quiet;
+        static TextMeshProUGUI hint, status;
 
         internal static bool IsOpen => root != null && root.gameObject.activeSelf;
         internal static GameObject Button { get; private set; }
@@ -73,8 +74,11 @@ namespace ShipPainter
             picker.Changed += c => { if (!quiet) SetColour("#" + ColorUtility.ToHtmlStringRGB(c)); };
             Ui.Button(Ui.TL("Game", panel, 14, 486, 200, 34), "Game's colour", () => SetColour(""), 16);
             Ui.Button(Ui.TL("Back", panel, W - 134, 486, 120, 34), "Back", Back, 16);
-            Ui.Text(Ui.TL("Hint", panel, 14, 530, W - 28, 50), "Look at what you want to paint before opening this.\nChanges show on the ship straight away.", 13, TextAlignmentOptions.TopLeft, Ui.TextCol)
-                .enableWordWrapping = true;
+            Ui.Button(Ui.TL("Copy", panel, 14, 528, 160, 34), "Copy code", Copy, 16);
+            Ui.Button(Ui.TL("Paste", panel, 182, 528, 160, 34), "Paste code", Paste, 16);
+            status = Ui.Text(Ui.TL("Status", panel, 14, 566, W - 28, 20), "", 13, TextAlignmentOptions.Left, Ui.TextBright);
+            hint = Ui.Text(Ui.TL("Hint", panel, 14, 588, W - 28, 48), "", 13, TextAlignmentOptions.TopLeft, Ui.TextCol);
+            hint.enableWordWrapping = true;
             root.gameObject.SetActive(false);
             Plugin.Log.LogInfo("Paint ship button added to the pause menu");
         }
@@ -110,6 +114,11 @@ namespace ShipPainter
             var h = ((RectTransform)root.transform).rect.height;
             panel.localScale = Vector3.one * (h > 1 ? Mathf.Min(1.4f, h * 0.9f / H) : 1f);
             root.gameObject.SetActive(true);
+            Painter.ApplyAll();   // a guest sees their own paint job while painting
+            hint.text = HostPaint.Hosts != null && Settings.ShowHosts.Value
+                ? "This lobby shows the host's paint job. While this is open you see your own, and only you; it's what everyone sees when you host."
+                : "Look at what you want to paint before opening this. Changes show on the ship straight away.";
+            status.text = "";
             Select(row);
         }
 
@@ -127,6 +136,8 @@ namespace ShipPainter
             if (menu != null && menu.BGPanelTransparency != null && bgAlpha >= 0) menu.BGPanelTransparency.alpha = bgAlpha;
             Settings.File.SaveOnConfigSet = saveWas;
             try { Settings.File.Save(); } catch (Exception e) { Plugin.Log.LogWarning("Couldn't save the paint job: " + e.Message); }
+            Painter.ApplyAll();          // back to the host's on a guest
+            HostPaint.HostChanged();     // the host sends the new paint job to everyone
         }
 
         internal static void Select(int r)
@@ -145,6 +156,24 @@ namespace ShipPainter
             picker.Set(Shown(row));
             quiet = false;
             Refresh();
+        }
+
+        /// <summary>The whole paint job as a share code, to the clipboard.</summary>
+        internal static void Copy()
+        {
+            var code = PaintJob.FromSettings().ToCode();
+            GUIUtility.systemCopyBuffer = code;
+            status.text = "Copied: " + code;
+        }
+
+        /// <summary>A share code from the clipboard becomes this player's paint job.</summary>
+        internal static void Paste()
+        {
+            if (!PaintJob.TryParse(GUIUtility.systemCopyBuffer, out var job)) { status.text = "The clipboard has no Ship Painter code (they start SP1-)"; return; }
+            job.ToSettings();
+            quiet = true; picker.Set(Shown(row)); quiet = false;
+            Refresh();
+            status.text = "Pasted";
         }
 
         /// <summary>The settings the selected row changes.</summary>

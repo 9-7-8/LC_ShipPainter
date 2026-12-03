@@ -59,6 +59,11 @@ namespace ShipPainter
             shipNow = null;
         }
 
+        /// <summary>Which paint job the ship shows: the host's (on a guest who hasn't switched that off), except while this player
+        /// has the painter open, when they see their own.</summary>
+        internal static PaintJob Active() => ShowingHosts ? HostPaint.Hosts : PaintJob.FromSettings();
+        internal static bool ShowingHosts => HostPaint.Hosts != null && Settings.ShowHosts.Value && !PaintScreen.IsOpen;
+
         /// <summary>The colour a surface shows now (the game's own if it isn't painted, or grey if the ship isn't loaded).</summary>
         internal static Color Shown(Surface s)
         {
@@ -77,13 +82,14 @@ namespace ShipPainter
         internal static void ApplyAll()
         {
             if (shipNow == null) return;
+            var job = Active();
             foreach (var s in Surfaces.All)
             {
-                var c = Settings.Parse(Settings.Colours[s].Value);
+                var c = job.Surface(s);
                 foreach (var sp in split) sp.Paint(s, c);
             }
-            for (int i = 0; i < lights.Count && i < Settings.Lights.Length; i++)
-                if (lights[i].light != null) lights[i].light.color = Settings.Parse(Settings.Lights[i].Value) ?? lights[i].original;
+            for (int i = 0; i < lights.Count && i < job.Lights.Length; i++)
+                if (lights[i].light != null) lights[i].light.color = job.Light(i) ?? lights[i].original;
         }
     }
 
@@ -92,6 +98,7 @@ namespace ShipPainter
     {
         static void Postfix()
         {
+            try { HostPaint.Init(); } catch (Exception e) { Plugin.Log.LogError("Couldn't set up sharing the host's paint job: " + e); }
             try { Painter.OnShipLoaded(); }
             catch (Exception e) { Plugin.Log.LogError("Painting the ship failed, so it keeps the game's look: " + e); }
         }

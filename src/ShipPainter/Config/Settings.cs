@@ -12,6 +12,7 @@ namespace ShipPainter
         internal static readonly ConfigEntry<string>[] Lights = new ConfigEntry<string>[Painter.LightPaths.Length];
         internal static readonly List<string> Live = new List<string>();
         internal static ConfigFile File;
+        internal static ConfigEntry<bool> ShowHosts;
 
         internal static void Bind(ConfigFile c)
         {
@@ -26,7 +27,13 @@ namespace ShipPainter
                 Lights[i] = c.Bind("Lights", "Light" + (i + 1), "", $"The colour of the ship's ceiling light {i + 1} (of {Lights.Length}), as a hex code like #FFE0C0. Empty: the game's own.");
                 Live.Add("Lights/Light" + (i + 1));
             }
-            c.SettingChanged += (_, __) => Painter.ApplyAll();
+            ShowHosts = c.Bind("Lobby", "ShowHostsPaintJob", true, "In someone else's lobby, show the host's paint job (everyone then sees the same ship). Off: you see your own colours there, and only you see them.");
+            Live.Add("Lobby/ShowHostsPaintJob");
+            c.SettingChanged += (_, __) =>
+            {
+                Painter.ApplyAll();
+                if (!PaintScreen.IsOpen) HostPaint.HostChanged();   // the painter sends once, when it closes
+            };
         }
 
         /// <summary>A colour from a hex code, with or without #; null if empty or not a colour.</summary>
