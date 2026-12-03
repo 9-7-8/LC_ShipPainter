@@ -1,7 +1,7 @@
 # Ship Painter
 
 **Work in progress, not released.** A Lethal Company (v81) mod to paint the ship: its own colour for the inside walls, floor,
-ceiling, outside and lights, and later patterns and your own pictures as wallpaper. The host's paint job is shown to everyone in the
+ceiling, outside, lights and parts, and patterns or your own pictures as wallpaper, tinted by the colour. The host's paint job is shown to everyone in the
 lobby. Based on [ShipColors](https://github.com/darmuh/ShipColors) by darmuh (MIT, see [CREDITS.md](CREDITS.md)), without its
 OpenLib dependency.
 
@@ -12,6 +12,15 @@ and file cabinet, beams, railings, thrusters), then a colour (square + hue bar, 
 menu. The menu's dark background is hidden while it's open, so the ship itself is the preview. The choices are saved to the settings
 file when the panel closes. **Copy code** puts the whole paint job on the clipboard as a share code (`SP1-...`); **Paste code** makes
 a code from the clipboard your paint job.
+
+**Patterns and pictures:** for the inside walls, floor, ceiling and outside, the row under the list picks a pattern with **<** and
+**>** (no pattern, Stripes, Pinstripes, Checks, Dots, Hearts, Stars, Wainscot, Crown moulding, Wood planks, Square tiles, Diamonds,
+then your own pictures) and its **Size** (Huge, Large, Medium, Small: once, twice, 4 or 8 times up a wall's height; Wainscot and
+Crown moulding always fit the wall's height, with the baseboard on the floor). The surface's colour tints it: white parts show the
+full colour, grey parts a darker shade. **Pictures folder** opens `BepInEx/config/ShipPainter/Pictures`: any PNG or JPG put there
+shows up in the list (anime wallpaper, a poster...). Pictures are shrunk to at most 1024 pixels on the longer side. **The host's
+pictures are sent to its guests** (only the ones its paint job uses, only to guests who don't have them). A share code names a
+picture by a hash, so a friend pasting your code sees it only if they have the same file.
 
 **The host's paint job for everyone:** in someone else's lobby you see the host's paint job (unless you switch `Lobby /
 ShowHostsPaintJob` off, then you see your own, and only you). While a guest has the painter open they see their own paint job,
@@ -24,10 +33,11 @@ The same colours are settings too (the settings file or LethalConfig (each a hex
 | Colours | `Walls` (inside walls), `Floor`, `Ceiling`, `Outside` |
 | Lights | `Light1` to `Light6`: the six ceiling lights (ShipColors' order) |
 | Parts | `Doors`, `DoorPanel`, `Desk`, `ControlPanel`, `Monitors`, `Terminal`, `Charger`, `Closet`, `Bunkbeds`, `Beams`, `Railings`, `Thrusters` |
+| Patterns | `Walls`, `Floor`, `Ceiling`, `Outside`: a pattern name (`Hearts`) or `picture:FILE.png`; empty: the game's own texture. `WallsSize` etc.: Huge, Large, Medium, Small |
 | Lobby | `ShowHostsPaintJob` (on): show the host's paint job in someone else's lobby |
 
 Only the ship itself is painted, inside and out: not furniture bought from the store, and nothing is hidden (ShipColors' generated
-mode and visibility settings are left out on purpose). Next: patterns and pictures.
+mode and visibility settings are left out on purpose). Patterns and pictures go on the four big surfaces, not on the parts.
 
 ## How it works
 The ship's walls can't simply be recoloured: one mesh (`Environment/HangarShip/ShipInside`) is both the inside and the outside,
@@ -53,11 +63,27 @@ own copy of each material instead, used by every renderer of that part (so rende
 ship draws as before). A part another ship mod has removed is skipped and logged. Finding the ship's surfaces and parts takes about
 30 ms, once per lobby.
 
-**Sharing:** a paint job is a share code: `SP1-` + base64url of version (1), a 32-bit mask of the painted slots (4 surfaces, 6
-lights, then the parts in order; new parts only ever go at the end), then r, g, b per painted slot. Later versions add fields after these, so older versions still read the colours. Two Netcode
+**Patterns and pictures** (`Ship/Splitter.cs`, `Ship/Patterns.cs`, `Ship/Pictures.cs`): the game's wall UVs are packed and tiled
+14 times, so a picture can't be laid on them. When the meshes are copied, every painted triangle gets its own three vertices, and
+with them a second set of UVs worked out once: flat, in metres, relative to the ship (walls: across to the viewer's right and up
+from the floor; floors and ceilings: from above). A surface with a pattern swaps its vertices to those UVs (one upload of the UV
+list) and its material copy gets the pattern as `_BaseColorMap`, with the tiling set from the size and the walls' height (3.93 m,
+measured from the floor and ceiling triangles), `_NormalMap`, `_MaskMap` and `_DetailMap` cleared and a matt, non-metal finish
+(the game's metal bumps would show through the wallpaper otherwise). Taking the pattern off puts the game's UVs, maps and values
+back. Built-in patterns are grey pictures drawn in code the first time they're used (256 px, 2x2 samples per pixel, mipmapped):
+the material colour tints them. Pictures are read, shrunk (a GPU blit) and stored as a JPG (quality 88) once; the GPU copy of a
+picture no longer on the ship is freed (the JPG stays).
+
+**Sharing:** a paint job is a share code: `SP1-` + base64url of version (2), a 32-bit mask of the painted slots (4 surfaces, 6
+lights, then the parts in order; new parts only ever go at the end), then r, g, b per painted slot; then for each of the 4 surfaces the pattern (0 none, a pattern number, 255 a picture), and if
+there is one its size, and for a picture the first 16 bytes of the SHA-256 of its JPG. Later versions add fields after these, so
+older versions still read what they know. Two Netcode
 named messages: `ShipPainter.Ask` (a guest, when the lobby loads, asks the host) and `ShipPainter.Job` (the host's code, to that
 guest, and to everyone each time the host's paint job changes: when the painter closes, or a setting changes outside it).
-Nothing is sent if the code hasn't changed.
+Nothing is sent if the code hasn't changed. Pictures: a guest who doesn't have a picture the host's job names sends
+`ShipPainter.PicWant` (its hash) once; the host sends that picture's JPG (only its own pictures) as `ShipPainter.Pic` pieces of
+4000 bytes, 4 per frame (`ReliableFragmentedSequenced`); the guest puts the pieces together (at most 3 MB, only pictures it asked
+for) and shows it only if the hash matches.
 
 ### Game methods it patches
 | Method | Patch | Why |
@@ -99,6 +125,19 @@ green and the railings yellow, from four sides ([picture](test-logs/2026-12-03-f
 of the player's camera with the same HDRP settings). The thrusters were painted blue but are hidden under the ship in these shots.
 The log's errors are the game's own (`IngamePlayerSettings.waitToLoadSettings` at the menu, `MeteorShowers.MeteorUpdate` while the
 moon unloads).
+
+2026-12-03, patterns and pictures: **65/65** ([selftest.txt](test-logs/2026-12-03-patterns-and-pictures/selftest.txt)).
+Hearts on the walls, wood planks on the floor, stars on the ceiling ([picture](test-logs/2026-12-03-patterns-and-pictures/patterns-hearts-planks.png));
+wainscot and checks ([picture](test-logs/2026-12-03-patterns-and-pictures/patterns-wainscot-checks.png)); a 1600x900 test picture
+shrunk to 1024x576 on the walls, Huge ([picture](test-logs/2026-12-03-patterns-and-pictures/picture-on-walls.png)); stripes on the
+outside after landing ([picture](test-logs/2026-12-03-patterns-and-pictures/outside-stripes.png)); the painter's pattern row
+([picture](test-logs/2026-12-03-patterns-and-pictures/painter-pattern-row.png)). Also checked: the colour stays as a tint, the UVs
+swap and swap back, the normal map goes off and comes back, the game's own texture comes back, codes with patterns and a picture
+read back, pasting finds the picture in the folder by its hash, and as a guest: the floor pattern shows at once and the picture
+after it arrives in pieces (9 pieces, 33 KB, through the same code a guest runs, fed locally). Times: the first pattern 28 ms (drawn
+once), each pattern after that about 3 ms, reading and shrinking the picture 52 ms (once). Outside the painter each change also
+writes the settings file (BepInEx's own saving), which is most of those times; inside the painter a colour drag stays about 1.7 ms
+for 30 changes. Not tested yet: sending a picture between two real players (the 2-client test).
 
 Earlier probes: HDRP decals were tried first and dropped (they also paint the floor and furniture in front of a wall).
 

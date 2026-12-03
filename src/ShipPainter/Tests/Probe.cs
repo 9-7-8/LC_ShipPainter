@@ -41,6 +41,7 @@ namespace ShipPainter.Tests
             yield return Painter_();
             try { SharedJob(); } catch (Exception e) { Check("share code part ran", false, e.ToString()); }
             try { PartsTest(); } catch (Exception e) { Check("parts part ran", false, e.ToString()); }
+            yield return PatternsTest();
             for (float t = 0; t < 300 && !sor.shipHasLanded; t += 1f) yield return new WaitForSecondsRealtime(1f);
             yield return new WaitForSecondsRealtime(4f);
             yield return Landed();
@@ -164,7 +165,7 @@ namespace ShipPainter.Tests
             // a later version that adds more after the colours still gives the colours
             var b64 = code.Substring(4).Replace('-', '+').Replace('_', '/');
             var bytes = Convert.FromBase64String(b64 + new string('=', (4 - b64.Length % 4) % 4)).ToList();
-            bytes[0] = 2; bytes.AddRange(new byte[] { 9, 9, 9 });
+            bytes[0] = 3; bytes.AddRange(new byte[] { 0, 0, 0, 0, 9, 9, 9 });
             Check("a newer version's code still gives its colours", PaintJob.TryParse("SP1-" + Convert.ToBase64String(bytes.ToArray()).TrimEnd('=').Replace('+', '-').Replace('/', '_'), out var newer)
                 && Close(newer.Surface(Surface.Walls).Value, "#FF8CC8"));
 
@@ -227,6 +228,131 @@ namespace ShipPainter.Tests
             foreach (var p in Settings.PartColours) p.Value = "";
         }
 
+        const string TestPicture = "sp-test-picture.png";
+
+        /// <summary>Patterns and pictures on the big surfaces: shown, in share codes, a picture through the same pieces a guest
+        /// gets, back to the game's own texture, and how long it all takes.</summary>
+        IEnumerator PatternsTest()
+        {
+            var b = Room();
+            var eye = new Vector3(b.center.x, b.min.y + 1.6f, b.center.z);
+            var dirs = new[] { Vector3.right, Vector3.left, Vector3.forward, Vector3.back };
+            Material WallMat() => Mats("ShipInside").First(m => m.name.Contains("(Inside walls,"));
+            var gameWallTex = WallMat().GetTexture("_BaseColorMap");
+            var mf = GameObject.Find(Painter.Ship + "/ShipInside").GetComponent<MeshFilter>();
+            var uvBefore = mf.sharedMesh.uv;
+
+            Set(Surface.Walls, "#FF9CD0"); Set(Surface.Floor, "#A0703C"); Set(Surface.Ceiling, "#30406A");
+            var sw = Stopwatch.StartNew();
+            Settings.PatternOf[Surface.Walls].Value = "Hearts";
+            Note($"first pattern (made in code, UVs swapped) took {sw.Elapsed.TotalMilliseconds:0.00} ms");
+            Settings.PatternOf[Surface.Floor].Value = "Planks";
+            Settings.PatternOf[Surface.Ceiling].Value = "Stars";
+            Settings.SizeOf[Surface.Ceiling].Value = "Medium";
+            var wallTex = WallMat().GetTexture("_BaseColorMap");
+            Check("the walls show the Hearts pattern", wallTex != null && wallTex.name.Contains("Hearts") && Painter.PatternShown(Surface.Walls) == wallTex, wallTex?.name);
+            Check("the floor shows wood planks", Painter.PatternShown(Surface.Floor)?.name.Contains("Planks") == true);
+            Check("the walls keep their colour as a tint", Close(WallMat().color, "#FF9CD0"));
+            Check("the mesh's UVs swapped to flat ones for those surfaces", !mf.sharedMesh.uv.SequenceEqual(uvBefore));
+            Check("the normal map is off under a pattern", WallMat().GetTexture("_NormalMap") == null);
+            Shoot("6-patterns", eye, dirs);
+            Settings.PatternOf[Surface.Walls].Value = "Wainscot";
+            Settings.PatternOf[Surface.Floor].Value = "Checks";
+            Shoot("6-wainscot", eye, dirs);
+
+            sw.Restart();
+            foreach (var p in Patterns.All) Settings.PatternOf[Surface.Walls].Value = p.ToString();
+            Note($"going through all {Patterns.All.Length} patterns on the walls took {sw.Elapsed.TotalMilliseconds:0.00} ms (each made once)");
+            sw.Restart();
+            foreach (var p in Patterns.All) Settings.PatternOf[Surface.Walls].Value = p.ToString();
+            Note($"and again, already made: {sw.Elapsed.TotalMilliseconds:0.00} ms");
+
+            // a picture of our own, bigger than the cap, so it gets shrunk
+            var pic = new Texture2D(1600, 900, TextureFormat.RGBA32, false);
+            var px = new Color32[1600 * 900];
+            for (int y = 0; y < 900; y++)
+                for (int x = 0; x < 1600; x++)
+                {
+                    float dx = x - 800, dy = y - 450;
+                    bool ring = Mathf.Abs(Mathf.Sqrt(dx * dx + dy * dy) - 300) < 40;
+                    px[y * 1600 + x] = ring ? new Color32(255, 255, 255, 255) : (Color32)Color.HSVToRGB((x + y) / 2500f % 1f, 0.5f, 1f);
+                }
+            pic.SetPixels32(px); pic.Apply();
+            Pictures.MakeFolder();
+            var picPath = Path.Combine(Pictures.Folder, TestPicture);
+            File.WriteAllBytes(picPath, pic.EncodeToPNG());
+            Destroy(pic);
+            Check("the picture shows in the painter's choices", Pictures.Files().Contains(TestPicture));
+            Set(Surface.Walls, "#FFFFFF");
+            Settings.SizeOf[Surface.Walls].Value = "Huge";
+            sw.Restart();
+            Settings.PatternOf[Surface.Walls].Value = Settings.PicturePrefix + TestPicture;
+            Note($"a 1600x900 picture, read, shrunk and shown, took {sw.Elapsed.TotalMilliseconds:0} ms (once)");
+            var shown = Painter.PatternShown(Surface.Walls) as Texture2D;
+            Check("the walls show the picture, shrunk to 1024 wide", shown != null && shown.width == 1024 && shown.height == 576, shown != null ? $"{shown.width}x{shown.height}" : "none");
+            sw.Restart();
+            for (int i = 0; i < 30; i++) Set(Surface.Walls, "#" + ColorUtility.ToHtmlStringRGB(Color.HSVToRGB(i / 30f, 0.3f, 1f)));
+            Note($"30 colour changes with a picture on took {sw.Elapsed.TotalMilliseconds:0.00} ms");
+            Set(Surface.Walls, "#FFFFFF");
+            Shoot("7-picture", eye, dirs);
+
+            var job = PaintJob.FromSettings();
+            var code = job.ToCode();
+            Note("share code with patterns and a picture: " + code);
+            var hash = job.Looks[(int)Surface.Walls].Hash;
+            Check("the code reads back with the patterns and the picture", PaintJob.TryParse(code, out var back) && back.ToCode() == code
+                && back.Looks[(int)Surface.Walls].IsPicture && back.Looks[(int)Surface.Walls].Hash == hash
+                && back.Looks[(int)Surface.Floor].Pattern == PatternId.Checks && back.Looks[(int)Surface.Ceiling].Size == 2, code);
+            PaintScreen.Paste();   // clipboard is "not a code" here: nothing changes
+            GUIUtility.systemCopyBuffer = code;
+            foreach (var su in Surfaces.All) Settings.PatternOf[su].Value = "";
+            PaintScreen.Paste();
+            Check("pasting it finds the picture in the folder by its hash", Settings.PatternOf[Surface.Walls].Value == Settings.PicturePrefix + TestPicture
+                && Settings.PatternOf[Surface.Floor].Value == "Checks", Settings.PatternOf[Surface.Walls].Value);
+
+            // as a guest who doesn't have the picture: the host's job arrives, then the picture in pieces
+            var entry = Pictures.ByHash(hash);
+            var jpg = entry.Jpg;
+            foreach (var su in Surfaces.All) Settings.PatternOf[su].Value = "";
+            Pictures.Forget(hash);
+            HostPaint.PretendReceived(code);
+            Check("before the picture arrives, the guest's walls have no picture", Painter.PatternShown(Surface.Walls) == null);
+            Check("the floor pattern shows straight away", Painter.PatternShown(Surface.Floor) != null);
+            var pieces = PictureShare.Loopback(new Pictures.Entry { Hash = hash, Jpg = jpg });
+            shown = Painter.PatternShown(Surface.Walls) as Texture2D;
+            Check("the picture arrives in pieces and shows", pieces > 1 && shown != null && Pictures.ByHash(hash) != null, $"{pieces} pieces of 4000 bytes, {jpg.Length / 1024} KB");
+            HostPaint.Forget();
+            Painter.ApplyAll();
+
+            // the painter's pattern row
+            var qm = StartOfRound.Instance.localPlayerController.quickMenuManager;
+            var cam = StartOfRound.Instance.localPlayerController.gameplayCamera;
+            cam.transform.LookAt(new Vector3(b.max.x, b.center.y, b.center.z));
+            Settings.PatternOf[Surface.Walls].Value = "";
+            qm.OpenQuickMenu();
+            PaintScreen.Open();
+            PaintScreen.Select(0);
+            PaintScreen.NextPattern(1);
+            Check("> picks the first pattern", Settings.PatternOf[Surface.Walls].Value == Patterns.All[0].ToString(), Settings.PatternOf[Surface.Walls].Value);
+            PaintScreen.NextPattern(-1); PaintScreen.NextPattern(-1);
+            Check("< from no pattern goes round to the last picture", Settings.PatternOf[Surface.Walls].Value == Settings.PicturePrefix + Pictures.Files().Last(), Settings.PatternOf[Surface.Walls].Value);
+            Settings.PatternOf[Surface.Walls].Value = "Stripes";
+            PaintScreen.NextSize();
+            Check("Size goes to the next size", Settings.SizeOf[Surface.Walls].Value == "Large", Settings.SizeOf[Surface.Walls].Value);
+            PaintScreen.Select(0);
+            yield return null;
+            yield return Screen("8-painter-patterns");
+            qm.CloseQuickMenu();
+
+            Settings.PatternOf[Surface.Walls].Value = "";
+            var after = WallMat().GetTexture("_BaseColorMap");
+            Check("no pattern puts the game's own texture back", after == gameWallTex && WallMat().GetTexture("_NormalMap") != null, after?.name);
+            foreach (var su in Surfaces.All) { Settings.PatternOf[su].Value = ""; Settings.SizeOf[su].Value = "Large"; }
+            Check("and the game's own UVs", mf.sharedMesh.uv.SequenceEqual(uvBefore));
+            foreach (var su in Surfaces.All) Set(su, "");
+            try { File.Delete(picPath); } catch { }
+        }
+
         static GameObject FindIn(Transform t, string name)
         {
             foreach (var x in t.GetComponentsInChildren<Transform>(true)) if (x.name == name && x.parent.name == "Panel") return x.gameObject;
@@ -248,6 +374,7 @@ namespace ShipPainter.Tests
         IEnumerator Landed()
         {
             Set(Surface.Outside, "#5CE070");
+            Settings.PatternOf[Surface.Outside].Value = "Stripes";
             Settings.PartColours[Array.FindIndex(Parts.All, p => p.Key == "Railings")].Value = "#FFE040";
             Settings.PartColours[Array.FindIndex(Parts.All, p => p.Key == "Thrusters")].Value = "#40A0FF";
             var src = StartOfRound.Instance.localPlayerController.gameplayCamera;
@@ -279,8 +406,9 @@ namespace ShipPainter.Tests
             }
             cam.targetTexture = null;
             Destroy(go); Destroy(rt);
-            Note("pictures: 2-outside (outside green, railings yellow, thrusters blue)");
-            Check("still painted after landing", Painter.Pieces > 0 && Close(Painter.Shown(Surface.Outside), "#5CE070"));
+            Note("pictures: 2-outside (outside green with stripes, railings yellow, thrusters blue)");
+            Check("still painted after landing", Painter.Pieces > 0 && Close(Painter.Shown(Surface.Outside), "#5CE070") && Painter.PatternShown(Surface.Outside) != null);
+            Settings.PatternOf[Surface.Outside].Value = "";
             foreach (var p in Settings.PartColours) p.Value = "";
         }
 

@@ -4,14 +4,27 @@ using UnityEngine;
 
 namespace ShipPainter
 {
-    /// <summary>A whole paint job: a colour (or the game's own) for each surface and each ceiling light. It travels as a share
+    /// <summary>A whole paint job: a colour (or the game's own) for each surface, light and part, and a pattern or picture for each surface. It travels as a share
     /// code, which is how the host's paint job reaches everyone and how players copy one to a friend.</summary>
     internal class PaintJob
     {
-        // SP1-<base64url> of: version (1), a 32-bit mask of which slots are painted (surfaces 0..3, lights 0..5, then
-        // Parts.All in order), then r, g, b for each painted slot in that order. Later versions add patterns and pictures after this.
+        // SP1-<base64url> of: version, a 32-bit mask of which slots are painted (surfaces 0..3, lights 0..5, then Parts.All in
+        // order), then r, g, b for each painted slot in that order. Version 2 adds, for each surface 0..3: the pattern (0 none,
+        // a PatternId, or 255 a picture), and if there is one its size (place in Settings.SizeNames), and for a picture 16 bytes
+        // of its hash. Later versions only add after this, so older readers still get what they know.
         const string Prefix = "SP1-";
-        const int Version = 1;
+        const int Version = 2;
+
+        /// <summary>A surface's pattern or picture.</summary>
+        internal struct Look
+        {
+            public byte Kind, Size;
+            public string Hash;
+            public bool IsPicture => Kind == Patterns.Picture;
+            public PatternId Pattern => IsPicture ? PatternId.None : (PatternId)Kind;
+        }
+
+        internal readonly Look[] Looks = new Look[4];
 
         internal readonly Color32?[] Surfaces = new Color32?[4];
         internal readonly Color32?[] Lights = new Color32?[6];
@@ -35,15 +48,47 @@ namespace ShipPainter
             foreach (var s in ShipPainter.Surfaces.All) j.Surfaces[(int)s] = ToC32(Settings.Parse(Settings.Colours[s].Value));
             for (int i = 0; i < j.Lights.Length; i++) j.Lights[i] = ToC32(Settings.Parse(Settings.Lights[i].Value));
             for (int i = 0; i < j.Parts.Length; i++) j.Parts[i] = ToC32(Settings.Parse(Settings.PartColours[i].Value));
+            foreach (var s in ShipPainter.Surfaces.All) j.Looks[(int)s] = LookOf(Settings.PatternOf[s].Value, Settings.SizeOf[s].Value);
             return j;
         }
 
-        /// <summary>Makes this the player's own paint job (empty slots go back to the game's own).</summary>
-        internal void ToSettings()
+        /// <summary>A pattern setting as a Look (a picture that can't be found or read is no pattern).</summary>
+        internal static Look LookOf(string pattern, string size)
         {
+            var l = new Look { Size = (byte)Settings.SizeIndex(size) };
+            pattern = pattern?.Trim() ?? "";
+            if (pattern.StartsWith(Settings.PicturePrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                var e = Pictures.Own(pattern.Substring(Settings.PicturePrefix.Length));
+                if (e != null) { l.Kind = Patterns.Picture; l.Hash = e.Hash; }
+            }
+            else if (ShipPainter.Patterns.TryParse(pattern, out var p)) l.Kind = (byte)p;
+            if (l.Kind == 0) l.Size = 0;
+            return l;
+        }
+
+        /// <summary>Makes this the player's own paint job (empty slots go back to the game's own). Returns how many of its
+        /// pictures aren't in this player's Pictures folder (those surfaces get no pattern).</summary>
+        internal int ToSettings()
+        {
+            int missing = 0;
+            foreach (var s in ShipPainter.Surfaces.All)
+            {
+                var l = Looks[(int)s];
+                string v = "";
+                if (l.IsPicture)
+                {
+                    var own = Pictures.OwnByHash(l.Hash);
+                    if (own != null) v = Settings.PicturePrefix + own.File; else missing++;
+                }
+                else if (l.Kind != 0) v = l.Pattern.ToString();
+                Settings.PatternOf[s].Value = v;
+                Settings.SizeOf[s].Value = Settings.SizeNames[Mathf.Clamp(l.Size, 0, Settings.SizeNames.Length - 1)];
+            }
             foreach (var s in ShipPainter.Surfaces.All) Settings.Colours[s].Value = Hex(Surfaces[(int)s]);
             for (int i = 0; i < Lights.Length; i++) Settings.Lights[i].Value = Hex(Lights[i]);
             for (int i = 0; i < Parts.Length; i++) Settings.PartColours[i].Value = Hex(Parts[i]);
+            return missing;
         }
 
         internal Color? Surface(Surface s) => Surfaces[(int)s];
@@ -59,6 +104,13 @@ namespace ShipPainter
             for (int k = 0; k < 4; k++) ms.WriteByte((byte)(mask >> (8 * k)));
             for (int i = 0; i < Slots; i++)
                 if (this[i] is Color32 c) { ms.WriteByte(c.r); ms.WriteByte(c.g); ms.WriteByte(c.b); }
+            foreach (var l in Looks)
+            {
+                ms.WriteByte(l.Kind);
+                if (l.Kind == 0) continue;
+                ms.WriteByte(l.Size);
+                if (l.IsPicture) for (int k = 0; k < 16; k++) ms.WriteByte(Convert.ToByte(l.Hash.Substring(k * 2, 2), 16));
+            }
             return Prefix + Convert.ToBase64String(ms.ToArray()).TrimEnd('=').Replace('+', '-').Replace('/', '_');
         }
 
@@ -68,7 +120,7 @@ namespace ShipPainter
             job = null;
             if (string.IsNullOrWhiteSpace(code)) return false;
             code = code.Trim();
-            if (!code.StartsWith(Prefix, StringComparison.OrdinalIgnoreCase) || code.Length > 400) return false;
+            if (!code.StartsWith(Prefix, StringComparison.OrdinalIgnoreCase) || code.Length > 600) return false;
             byte[] b;
             try
             {
@@ -86,8 +138,34 @@ namespace ShipPainter
                 j[i] = new Color32(b[at], b[at + 1], b[at + 2], 255);
                 at += 3;
             }
+            if (b[0] >= 2) ReadLooks(b, at, j);
             job = j;
             return true;
+        }
+
+        /// <summary>The patterns of a version 2 code; if they're cut short, none (the colours still count).</summary>
+        static void ReadLooks(byte[] b, int at, PaintJob j)
+        {
+            var looks = new Look[4];
+            for (int s = 0; s < 4; s++)
+            {
+                if (at >= b.Length) return;
+                var l = new Look { Kind = b[at++] };
+                if (l.Kind != 0)
+                {
+                    if (at >= b.Length) return;
+                    l.Size = (byte)Math.Min((int)b[at++], Settings.SizeNames.Length - 1);
+                    if (l.IsPicture)
+                    {
+                        if (at + 16 > b.Length) return;
+                        l.Hash = BitConverter.ToString(b, at, 16).Replace("-", "").ToLowerInvariant();
+                        at += 16;
+                    }
+                    else if (!Enum.IsDefined(typeof(PatternId), l.Kind)) l = default;   // a pattern from a later version: none here
+                }
+                looks[s] = l;
+            }
+            Array.Copy(looks, j.Looks, 4);
         }
 
         static Color32? ToC32(Color? c) => c.HasValue ? (Color32?)(Color32)c.Value : null;
