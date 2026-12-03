@@ -26,7 +26,8 @@ The same colours are settings too (the settings file or LethalConfig (each a hex
 | Parts | `Doors`, `DoorPanel`, `Desk`, `ControlPanel`, `Monitors`, `Terminal`, `Charger`, `Closet`, `Bunkbeds`, `Beams`, `Railings`, `Thrusters` |
 | Lobby | `ShowHostsPaintJob` (on): show the host's paint job in someone else's lobby |
 
-Next: furniture bought from the store, hiding objects (ShipColors' visibility settings), then patterns and pictures.
+Only the ship itself is painted, inside and out: not furniture bought from the store, and nothing is hidden (ShipColors' generated
+mode and visibility settings are left out on purpose). Next: patterns and pictures.
 
 ## How it works
 The ship's walls can't simply be recoloured: one mesh (`Environment/HangarShip/ShipInside`) is both the inside and the outside,
