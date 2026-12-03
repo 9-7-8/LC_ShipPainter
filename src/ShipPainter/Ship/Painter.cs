@@ -20,6 +20,7 @@ namespace ShipPainter
         };
 
         static readonly List<Splitter> split = new List<Splitter>();
+        static PartPainter parts;
         static readonly List<(Light light, Color original)> lights = new List<(Light, Color)>();
         static GameObject shipNow;
 
@@ -31,6 +32,7 @@ namespace ShipPainter
             var ship = GameObject.Find(Ship);
             if (ship == null) { Plugin.Log.LogWarning("The ship wasn't found, so nothing is painted"); return; }
             if (ship == shipNow) { ApplyAll(); return; }
+            var sw = System.Diagnostics.Stopwatch.StartNew();
             Forget();
             shipNow = ship;
             var roomCollider = GameObject.Find(Ship + "/ShipInnerRoomBoundsTrigger")?.GetComponent<Collider>();
@@ -43,18 +45,23 @@ namespace ShipPainter
                 try { var s = Splitter.Make(r, room); if (s != null) split.Add(s); }
                 catch (Exception e) { Plugin.Log.LogError($"Couldn't split {path}, so it isn't painted: {e}"); }
             }
+            try { parts = PartPainter.Make(ship); }
+            catch (Exception e) { Plugin.Log.LogError("Couldn't find the ship's parts, so they aren't painted: " + e); }
             foreach (var path in LightPaths)
             {
                 var l = GameObject.Find(path)?.GetComponent<Light>();
                 if (l != null) lights.Add((l, l.color)); else lights.Add((null, Color.white));
             }
             ApplyAll();
+            Plugin.Log.LogInfo($"The ship is ready to paint ({sw.Elapsed.TotalMilliseconds:0} ms, once per lobby)");
         }
 
         static void Forget()
         {
             foreach (var s in split) { try { s.Undo(); } catch { } }
             split.Clear();
+            try { parts?.Undo(); } catch { }
+            parts = null;
             lights.Clear();
             shipNow = null;
         }
@@ -70,6 +77,11 @@ namespace ShipPainter
             foreach (var sp in split) foreach (var p in sp.Parts) if (p.Surface == s) return p.Material.color;
             return Settings.Parse(Settings.Colours[s].Value) ?? Color.gray;
         }
+
+        /// <summary>The colour a part shows now (grey if it isn't in this ship).</summary>
+        internal static Color PartShown(int i) => parts?.Shown(i) ?? Settings.Parse(Settings.PartColours[i].Value) ?? Color.gray;
+        internal static int PartMaterials => parts?.Copies.Count ?? 0;
+        internal static bool PartFound(int i) => parts != null && parts.Copies.Any(c => c.Part == i);
 
         /// <summary>The colour a ceiling light shows now.</summary>
         internal static Color LightShown(int i)
@@ -88,6 +100,7 @@ namespace ShipPainter
                 var c = job.Surface(s);
                 foreach (var sp in split) sp.Paint(s, c);
             }
+            if (parts != null) for (int i = 0; i < job.Parts.Length; i++) parts.Paint(i, job.Part(i));
             for (int i = 0; i < lights.Count && i < job.Lights.Length; i++)
                 if (lights[i].light != null) lights[i].light.color = job.Light(i) ?? lights[i].original;
         }

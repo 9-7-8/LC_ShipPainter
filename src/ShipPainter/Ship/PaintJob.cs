@@ -8,19 +8,25 @@ namespace ShipPainter
     /// code, which is how the host's paint job reaches everyone and how players copy one to a friend.</summary>
     internal class PaintJob
     {
-        // SP1-<base64url> of: version (1), a 16-bit mask of which slots are painted (surfaces 0..3, then lights 0..5),
-        // then r, g, b for each painted slot in that order. Later versions add patterns and pictures after this.
+        // SP1-<base64url> of: version (1), a 32-bit mask of which slots are painted (surfaces 0..3, lights 0..5, then
+        // Parts.All in order), then r, g, b for each painted slot in that order. Later versions add patterns and pictures after this.
         const string Prefix = "SP1-";
         const int Version = 1;
 
         internal readonly Color32?[] Surfaces = new Color32?[4];
         internal readonly Color32?[] Lights = new Color32?[6];
+        internal readonly Color32?[] Parts = new Color32?[ShipPainter.Parts.All.Length];
 
-        int Slots => Surfaces.Length + Lights.Length;
+        int Slots => Surfaces.Length + Lights.Length + Parts.Length;
         Color32? this[int i]
         {
-            get => i < Surfaces.Length ? Surfaces[i] : Lights[i - Surfaces.Length];
-            set { if (i < Surfaces.Length) Surfaces[i] = value; else Lights[i - Surfaces.Length] = value; }
+            get => i < Surfaces.Length ? Surfaces[i] : i < Surfaces.Length + Lights.Length ? Lights[i - Surfaces.Length] : Parts[i - Surfaces.Length - Lights.Length];
+            set
+            {
+                if (i < Surfaces.Length) Surfaces[i] = value;
+                else if (i < Surfaces.Length + Lights.Length) Lights[i - Surfaces.Length] = value;
+                else Parts[i - Surfaces.Length - Lights.Length] = value;
+            }
         }
 
         internal static PaintJob FromSettings()
@@ -28,6 +34,7 @@ namespace ShipPainter
             var j = new PaintJob();
             foreach (var s in ShipPainter.Surfaces.All) j.Surfaces[(int)s] = ToC32(Settings.Parse(Settings.Colours[s].Value));
             for (int i = 0; i < j.Lights.Length; i++) j.Lights[i] = ToC32(Settings.Parse(Settings.Lights[i].Value));
+            for (int i = 0; i < j.Parts.Length; i++) j.Parts[i] = ToC32(Settings.Parse(Settings.PartColours[i].Value));
             return j;
         }
 
@@ -36,10 +43,12 @@ namespace ShipPainter
         {
             foreach (var s in ShipPainter.Surfaces.All) Settings.Colours[s].Value = Hex(Surfaces[(int)s]);
             for (int i = 0; i < Lights.Length; i++) Settings.Lights[i].Value = Hex(Lights[i]);
+            for (int i = 0; i < Parts.Length; i++) Settings.PartColours[i].Value = Hex(Parts[i]);
         }
 
         internal Color? Surface(Surface s) => Surfaces[(int)s];
         internal Color? Light(int i) => Lights[i];
+        internal Color? Part(int i) => Parts[i];
 
         internal string ToCode()
         {
@@ -47,7 +56,7 @@ namespace ShipPainter
             ms.WriteByte(Version);
             int mask = 0;
             for (int i = 0; i < Slots; i++) if (this[i] != null) mask |= 1 << i;
-            ms.WriteByte((byte)(mask & 0xFF)); ms.WriteByte((byte)(mask >> 8));
+            for (int k = 0; k < 4; k++) ms.WriteByte((byte)(mask >> (8 * k)));
             for (int i = 0; i < Slots; i++)
                 if (this[i] is Color32 c) { ms.WriteByte(c.r); ms.WriteByte(c.g); ms.WriteByte(c.b); }
             return Prefix + Convert.ToBase64String(ms.ToArray()).TrimEnd('=').Replace('+', '-').Replace('/', '_');
@@ -67,9 +76,9 @@ namespace ShipPainter
                 b = Convert.FromBase64String(s + new string('=', (4 - s.Length % 4) % 4));
             }
             catch (FormatException) { return false; }
-            if (b.Length < 3 || b[0] < 1) return false;   // newer versions start with these same fields
+            if (b.Length < 5 || b[0] < 1) return false;   // newer versions start with these same fields
             var j = new PaintJob();
-            int mask = b[1] | (b[2] << 8), at = 3;
+            int mask = b[1] | (b[2] << 8) | (b[3] << 16) | (b[4] << 24), at = 5;
             for (int i = 0; i < j.Slots; i++)
             {
                 if ((mask & (1 << i)) == 0) continue;
