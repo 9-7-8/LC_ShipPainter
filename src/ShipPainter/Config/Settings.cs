@@ -4,16 +4,18 @@ using UnityEngine;
 
 namespace ShipPainter
 {
-    /// <summary>The paint job, for now as settings (the in-game painter comes next). A colour is a hex code like #FF88CC;
+    /// <summary>The paint job, for now as settings (the in-game painter, PaintScreen, edits these too). A colour is a hex code like #FF88CC;
     /// empty keeps the game's own. Every change shows straight away.</summary>
     internal static class Settings
     {
         internal static readonly Dictionary<Surface, ConfigEntry<string>> Colours = new Dictionary<Surface, ConfigEntry<string>>();
         internal static readonly ConfigEntry<string>[] Lights = new ConfigEntry<string>[Painter.LightPaths.Length];
         internal static readonly List<string> Live = new List<string>();
+        internal static ConfigFile File;
 
         internal static void Bind(ConfigFile c)
         {
+            File = c;
             foreach (var s in Surfaces.All)
             {
                 Colours[s] = c.Bind("Colours", s.ToString(), "", $"The colour of the ship's {Surfaces.Label(s).ToLowerInvariant()}, as a hex code like #FF88CC. It tints the game's own texture. Empty: the game's own colour.");
