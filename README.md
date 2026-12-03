@@ -48,6 +48,12 @@ the triangles of those materials split into one piece per surface, each with its
   faces the room's centre; then **floor** (facing up), **ceiling** (facing down) or **walls**;
 - everything else is the **outside**.
 
+The same is done for every mesh another mod puts inside `ShipInside`: [ShipWindows](https://thunderstore.io/c/lethal-company/p/TestAccount666/ShipWindows/)
+hides `ShipInside` and puts its own ship with holes for the windows there (`DecapitatedShip`, with materials of the same names),
+and adds each window's frame when one is bought; after a ship reset it builds them again. A quick look once a second (the
+renderers under `ShipInside`, none of them read) splits anything new and drops what was destroyed. Every piece uses the game
+ship's own floor and ceiling heights, so wall patterns line up across them.
+
 The copy replaces the mesh in the renderer's `MeshFilter` (colliders keep the game's mesh). Nothing is drawn twice or on top of
 anything, so it costs no more to draw than the game's own ship. A colour change only sets a material's colour (the game's
 texture stays, tinted). Lights: `Light.color` of `ShipElectricLights/Area Light (3,4,5,9,8,7)`, as in ShipColors.
@@ -99,7 +105,7 @@ give the game's colour back, a hex code works without `#`, the support beams (sa
 light colours apply, still painted after landing. Pictures: [the game's look](test-logs/2026-12-03-flat-colours/inside-game.png),
 [painted](test-logs/2026-12-03-flat-colours/inside-painted.png), [outside](test-logs/2026-12-03-flat-colours/outside-green.png).
 Painting again takes 0.2 ms; the split happens once per lobby. Not tested yet: two players, other ship mods (ShipWindows, Wider
-Ship, 2 Story Ship), people playing.
+Ship, 2 Story Ship), people playing. (ShipWindows: tested later, see below.)
 
 2026-12-03, the painter: **27/27** ([selftest.txt](test-logs/2026-12-03-painter-screen/selftest.txt)): the button is in the pause
 menu above Quit with no two buttons in one place, opens the painter and hides the menu's buttons, colours apply, the file isn't
@@ -126,7 +132,7 @@ of the player's camera with the same HDRP settings). The thrusters were painted 
 The log's errors are the game's own (`IngamePlayerSettings.waitToLoadSettings` at the menu, `MeteorShowers.MeteorUpdate` while the
 moon unloads).
 
-2026-12-03, patterns and pictures: **65/65** ([selftest.txt](test-logs/2026-12-03-patterns-and-pictures/selftest.txt)).
+2026-12-03, patterns and pictures: **66/66** ([selftest.txt](test-logs/2026-12-03-patterns-and-pictures/selftest.txt)).
 Hearts on the walls, wood planks on the floor, stars on the ceiling ([picture](test-logs/2026-12-03-patterns-and-pictures/patterns-hearts-planks.png));
 wainscot and checks ([picture](test-logs/2026-12-03-patterns-and-pictures/patterns-wainscot-checks.png)); a 1600x900 test picture
 shrunk to 1024x576 on the walls, Huge ([picture](test-logs/2026-12-03-patterns-and-pictures/picture-on-walls.png)); stripes on the
@@ -138,6 +144,15 @@ after it arrives in pieces (9 pieces, 33 KB, through the same code a guest runs,
 once), each pattern after that about 3 ms, reading and shrinking the picture 52 ms (once). Outside the painter each change also
 writes the settings file (BepInEx's own saving), which is most of those times; inside the painter a colour drag stays about 1.7 ms
 for 30 changes. Not tested yet: sending a picture between two real players (the 2-client test).
+
+2026-12-03, with ShipWindows 2.11.1 (and its dependencies, copied into the test profile; all windows set to always unlocked):
+**66/66** ([selftest.txt](test-logs/2026-12-03-with-shipwindows/selftest.txt), [what was split](test-logs/2026-12-03-with-shipwindows/split-log.txt)).
+The first run showed the problem: the checks passed but nothing showed, because ShipWindows had hidden the painted `ShipInside`.
+A new check now looks at what is actually drawn ("every visible wall model in the ship is painted": 6 of ShipWindows' models
+with it, `ShipInside` alone without). Pictures: [wainscot and checks inside](test-logs/2026-12-03-with-shipwindows/inside-wainscot.png),
+[picture](test-logs/2026-12-03-with-shipwindows/inside-picture.png), [outside](test-logs/2026-12-03-with-shipwindows/outside.png).
+Setting up the ship takes about 110 ms once per lobby with it (11 meshes), 51 ms without. Not tested: buying a window in a game
+(the once-a-second look should pick it up), Wider Ship, 2 Story Ship.
 
 Earlier probes: HDRP decals were tried first and dropped (they also paint the floor and furniture in front of a wall).
 

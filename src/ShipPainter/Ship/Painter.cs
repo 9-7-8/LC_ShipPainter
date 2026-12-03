@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using HarmonyLib;
@@ -10,8 +11,10 @@ namespace ShipPainter
     internal static class Painter
     {
         internal const string Ship = "Environment/HangarShip";
-        /// <summary>The renderers whose walls, floors and ceilings are split up (found by path, as in ShipColors).</summary>
-        static readonly string[] Meshes = { Ship + "/ShipInside", Ship + "/ShipHull" };
+        /// <summary>The renderers whose walls, floors and ceilings are split up (found by path, as in ShipColors), and every model
+        /// other mods put inside ShipInside: ShipWindows hides ShipInside and puts its own ship with holes for windows there
+        /// ("DecapitatedShip", same material names), and adds each window's frame under it when bought.</summary>
+        const string Inside = Ship + "/ShipInside", Hull = Ship + "/ShipHull";
         /// <summary>The six ceiling lights, in ShipColors' order (front to back, left then right).</summary>
         internal static readonly string[] LightPaths =
         {
@@ -20,6 +23,10 @@ namespace ShipPainter
         };
 
         static readonly List<Splitter> split = new List<Splitter>();
+        /// <summary>Every renderer already looked at (split or not paintable), so a re-check only splits new ones.</summary>
+        static readonly HashSet<Renderer> seen = new HashSet<Renderer>();
+        static Bounds room;
+        static Coroutine watching;
         static PartPainter parts;
         static readonly List<(Light light, Color original)> lights = new List<(Light, Color)>();
         static GameObject shipNow;
@@ -37,14 +44,10 @@ namespace ShipPainter
             shipNow = ship;
             var roomCollider = GameObject.Find(Ship + "/ShipInnerRoomBoundsTrigger")?.GetComponent<Collider>();
             if (roomCollider == null) Plugin.Log.LogWarning("The ship's inner room wasn't found: everything counts as the outside");
-            var room = roomCollider != null ? roomCollider.bounds : new Bounds(ship.transform.position + Vector3.up * 1000f, Vector3.zero);
-            foreach (var path in Meshes)
-            {
-                var r = GameObject.Find(path)?.GetComponent<Renderer>();
-                if (r == null) { Plugin.Log.LogWarning($"{path} wasn't found, so it isn't painted"); continue; }
-                try { var s = Splitter.Make(r, room, ship.transform); if (s != null) split.Add(s); }
-                catch (Exception e) { Plugin.Log.LogError($"Couldn't split {path}, so it isn't painted: {e}"); }
-            }
+            room = roomCollider != null ? roomCollider.bounds : new Bounds(ship.transform.position + Vector3.up * 1000f, Vector3.zero);
+            foreach (var path in new[] { Inside, Hull })
+                if (GameObject.Find(path)?.GetComponent<Renderer>() == null) Plugin.Log.LogWarning($"{path} wasn't found, so it isn't painted");
+            SplitNew();
             try { parts = PartPainter.Make(ship); }
             catch (Exception e) { Plugin.Log.LogError("Couldn't find the ship's parts, so they aren't painted: " + e); }
             foreach (var path in LightPaths)
@@ -54,12 +57,63 @@ namespace ShipPainter
             }
             ApplyAll();
             Plugin.Log.LogInfo($"The ship is ready to paint ({sw.Elapsed.TotalMilliseconds:0} ms, once per lobby)");
+            var sor = StartOfRound.Instance;
+            if (sor != null) watching = sor.StartCoroutine(Watch());
+        }
+
+        /// <summary>The renderers to split: ShipInside, ShipHull and every mesh inside ShipInside.</summary>
+        static IEnumerable<Renderer> Candidates()
+        {
+            var inside = GameObject.Find(Inside);
+            if (inside != null)
+                foreach (var r in inside.GetComponentsInChildren<MeshRenderer>(true)) yield return r;
+            var hull = GameObject.Find(Hull)?.GetComponent<Renderer>();
+            if (hull != null) yield return hull;
+        }
+
+        /// <summary>Splits the renderers not looked at yet; drops the ones another mod has destroyed. True if anything changed.</summary>
+        static bool SplitNew()
+        {
+            bool changed = split.RemoveAll(sp => { if (sp.Renderer != null) return false; sp.Undo(); return true; }) > 0;
+            seen.RemoveWhere(r => r == null);
+            foreach (var r in Candidates())
+            {
+                if (!seen.Add(r)) continue;
+                var first = split.FirstOrDefault(sp => sp.Renderer != null && sp.Renderer.name == "ShipInside");
+                (float, float)? levels = first != null ? (first.FloorY, first.WallHeight) : ((float, float)?)null;
+                try { var s = Splitter.Make(r, room, shipNow.transform, levels); if (s != null) { split.Add(s); changed = true; } }
+                catch (Exception e) { Plugin.Log.LogError($"Couldn't split {r.name}, so it isn't painted: {e}"); }
+            }
+            return changed;
+        }
+
+        /// <summary>Once a second, a quick look for models other mods add to the ship later (a window bought, the ship reset).</summary>
+        static IEnumerator Watch()
+        {
+            var wait = new WaitForSeconds(1f);
+            while (shipNow != null)
+            {
+                yield return wait;
+                if (shipNow == null) yield break;
+                bool any = split.Any(sp => sp.Renderer == null);
+                if (!any)
+                {
+                    var inside = GameObject.Find(Inside);
+                    if (inside != null) foreach (var r in inside.GetComponentsInChildren<MeshRenderer>(true)) if (!seen.Contains(r)) { any = true; break; }
+                }
+                if (!any) continue;
+                try { if (SplitNew()) { ApplyAll(); Plugin.Log.LogInfo($"The ship changed (another mod), {Pieces} pieces now"); } }
+                catch (Exception e) { Plugin.Log.LogError("Couldn't paint the ship's new parts: " + e); }
+            }
         }
 
         static void Forget()
         {
             foreach (var s in split) { try { s.Undo(); } catch { } }
             split.Clear();
+            seen.Clear();
+            try { if (watching != null) StartOfRound.Instance?.StopCoroutine(watching); } catch { }
+            watching = null;
             try { parts?.Undo(); } catch { }
             parts = null;
             lights.Clear();
@@ -103,7 +157,7 @@ namespace ShipPainter
                 var c = job.Surface(s);
                 foreach (var sp in split) sp.Paint(s, c);
             }
-            float wallH = split.Count > 0 ? split[0].WallHeight : 3.5f;
+            float wallH = split.FirstOrDefault(sp => sp.Renderer != null && sp.Renderer.name == "ShipInside")?.WallHeight ?? (split.Count > 0 ? split[0].WallHeight : 3.5f);
             var inUse = new HashSet<string>();
             foreach (var s in Surfaces.All)
             {
