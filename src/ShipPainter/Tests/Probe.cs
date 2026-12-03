@@ -39,6 +39,7 @@ namespace ShipPainter.Tests
             yield return new WaitForSecondsRealtime(2f);
             try { InOrbit(); } catch (Exception e) { Check("orbit part ran", false, e.ToString()); }
             yield return Painter_();
+            try { SharedJob(); } catch (Exception e) { Check("share code part ran", false, e.ToString()); }
             for (float t = 0; t < 300 && !sor.shipHasLanded; t += 1f) yield return new WaitForSecondsRealtime(1f);
             yield return new WaitForSecondsRealtime(4f);
             yield return Landed();
@@ -142,6 +143,58 @@ namespace ShipPainter.Tests
             qm.CloseQuickMenu();
             Check("closing the pause menu closes the painter too", !PaintScreen.IsOpen);
             foreach (var s in Surfaces.All) Set(s, "");
+            foreach (var l in Settings.Lights) l.Value = "";
+        }
+
+        /// <summary>Share codes, Copy/Paste code, and what a guest sees (the host's paint job, their own while painting, or their own
+        /// with the setting off). Sending between two real players needs the 2-client test.</summary>
+        void SharedJob()
+        {
+            Set(Surface.Walls, "#FF8CC8"); Set(Surface.Floor, ""); Set(Surface.Ceiling, "#102030"); Set(Surface.Outside, "");
+            foreach (var l in Settings.Lights) l.Value = "";
+            Settings.Lights[5].Value = "#ABCDEF";
+            var code = PaintJob.FromSettings().ToCode();
+            Note("share code: " + code);
+            Check("a share code reads back the same", PaintJob.TryParse(code, out var back) && back.ToCode() == code
+                && Close(back.Surface(Surface.Walls).Value, "#FF8CC8") && back.Surface(Surface.Floor) == null && Close(back.Light(5).Value, "#ABCDEF"));
+            Check("an empty paint job has a code too", PaintJob.TryParse(new PaintJob().ToCode(), out var empty) && empty.Surface(Surface.Walls) == null);
+            Check("junk isn't taken as a code", !PaintJob.TryParse("hello", out _) && !PaintJob.TryParse("SP1-!!", out _) && !PaintJob.TryParse("SP1-AQ", out _));
+            Check("spaces around a code are fine", PaintJob.TryParse("  " + code + " \n", out _));
+            // a later version that adds more after the colours still gives the colours
+            var b64 = code.Substring(4).Replace('-', '+').Replace('_', '/');
+            var bytes = Convert.FromBase64String(b64 + new string('=', (4 - b64.Length % 4) % 4)).ToList();
+            bytes[0] = 2; bytes.AddRange(new byte[] { 9, 9, 9 });
+            Check("a newer version's code still gives its colours", PaintJob.TryParse("SP1-" + Convert.ToBase64String(bytes.ToArray()).TrimEnd('=').Replace('+', '-').Replace('/', '_'), out var newer)
+                && Close(newer.Surface(Surface.Walls).Value, "#FF8CC8"));
+
+            PaintScreen.Copy();
+            Check("Copy code puts the code on the clipboard", GUIUtility.systemCopyBuffer == code, GUIUtility.systemCopyBuffer);
+            foreach (var su in Surfaces.All) Set(su, "");
+            Settings.Lights[5].Value = "";
+            PaintScreen.Paste();
+            Check("Paste code makes it this player's paint job", Settings.Colours[Surface.Walls].Value == "#FF8CC8" && Settings.Lights[5].Value == "#ABCDEF"
+                && Close(Painter.Shown(Surface.Walls), "#FF8CC8"));
+            GUIUtility.systemCopyBuffer = "not a code";
+            PaintScreen.Paste();
+            Check("pasting something else changes nothing", Settings.Colours[Surface.Walls].Value == "#FF8CC8");
+
+            // as a guest: the host's walls are blue, ours pink
+            var host = new PaintJob();
+            host.Surfaces[(int)Surface.Walls] = new Color32(0x30, 0x60, 0xFF, 255);
+            HostPaint.PretendReceived(host.ToCode());
+            Check("a guest sees the host's paint job", Close(Painter.Shown(Surface.Walls), "#3060FF"), Painter.Shown(Surface.Walls).ToString());
+            Check("the host's unpainted parts show the game's own, not the guest's", !Close(Painter.Shown(Surface.Ceiling), "#102030"));
+            PaintScreen.Open();
+            Check("while painting, a guest sees their own", Close(Painter.Shown(Surface.Walls), "#FF8CC8"));
+            PaintScreen.Close();
+            Check("after painting, the guest sees the host's again", Close(Painter.Shown(Surface.Walls), "#3060FF"));
+            Settings.ShowHosts.Value = false;
+            Check("with Show the host's paint job off, a guest sees their own", Close(Painter.Shown(Surface.Walls), "#FF8CC8"));
+            Settings.ShowHosts.Value = true;
+            Check("and on again, the host's", Close(Painter.Shown(Surface.Walls), "#3060FF"));
+            HostPaint.Forget();
+            Painter.ApplyAll();
+            foreach (var su in Surfaces.All) Set(su, "");
             foreach (var l in Settings.Lights) l.Value = "";
         }
 

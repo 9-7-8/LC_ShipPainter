@@ -1,0 +1,52 @@
+DONE
+41 passed, 0 failed
+PASS the ship was split into painted pieces (16 pieces)
+PASS there is a piece for Inside walls
+PASS there is a piece for Floor
+PASS there is a piece for Ceiling
+PASS there is a piece for Outside
+painting again took 0.22 ms
+pictures: 0-game (4)
+setting 6 colours (each repaints) took 19.03 ms
+PASS inside walls are pink (RGBA(1.000, 0.549, 0.784, 1.000))
+PASS floor is blue (RGBA(0.498, 0.698, 1.000, 1.000))
+PASS outside is green (RGBA(0.361, 0.878, 0.439, 1.000))
+PASS the support beams (same game material, not ours) keep their colour (RGBA(0.840, 0.789, 0.709, 1.000))
+PASS light 1 is red (RGBA(1.000, 0.376, 0.376, 1.000))
+pictures: 1-painted (4)
+PASS empty puts the game's colour back (RGBA(1.000, 1.000, 1.000, 1.000))
+PASS a wrong value keeps the game's colour
+PASS a hex code without # works
+PASS there is a Paint ship button in the pause menu
+PASS it reads "> Paint ship" (> Paint ship)
+PASS no two pause-menu buttons are in the same place (550, 453, 356, 162, 259)
+PASS it sits just above Quit
+picture: 3-pause-menu
+PASS the button opens the painter
+PASS the pause menu's buttons hide while it's open
+30 colour changes (like a drag) took 0.84 ms
+PASS the inside walls take the picked colour
+PASS the settings file isn't written while painting
+PASS Lights / All paints all six lights
+PASS Game's colour on light 2 only resets that one
+picture: 4-painter
+PASS Back closes the painter and shows the pause menu again
+PASS closing saves the paint job to the settings file
+PASS closing the pause menu closes the painter too
+share code: SP1-AQUC_4zIECAwq83v
+PASS a share code reads back the same
+PASS an empty paint job has a code too
+PASS junk isn't taken as a code
+PASS spaces around a code are fine
+PASS a newer version's code still gives its colours
+PASS Copy code puts the code on the clipboard (SP1-AQUC_4zIECAwq83v)
+PASS Paste code makes it this player's paint job
+PASS pasting something else changes nothing
+PASS a guest sees the host's paint job (RGBA(0.188, 0.376, 1.000, 1.000))
+PASS the host's unpainted parts show the game's own, not the guest's
+PASS while painting, a guest sees their own
+PASS after painting, the guest sees the host's again
+PASS with Show the host's paint job off, a guest sees their own
+PASS and on again, the host's
+pictures: 2-outside, from the player's camera
+PASS still painted after landing
