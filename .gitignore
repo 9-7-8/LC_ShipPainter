@@ -1,0 +1,7 @@
+CLAUDE.md
+SPEC-raw.md
+DESIGN.md
+work/
+bin/
+obj/
+__pycache__/
