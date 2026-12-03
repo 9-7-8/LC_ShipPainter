@@ -243,25 +243,32 @@ namespace ShipPainter.Tests
             Note($"picture: {name}");
         }
 
-        /// <summary>Outside, through the player's own camera (a bare test camera draws the ship's outside wrongly): the player is
-        /// moved to the ground beside the ship, looks at it, and the camera's own picture is saved.</summary>
+        /// <summary>Outside, landed: the outside, railings and thrusters painted, seen from four sides by a copy of the player's
+        /// camera (same HDRP settings, so fog and sky look as in play) standing off the ship.</summary>
         IEnumerator Landed()
         {
-            var player = StartOfRound.Instance.localPlayerController;
-            var cam = player.gameplayCamera;
+            Set(Surface.Outside, "#5CE070");
+            Settings.PartColours[Array.FindIndex(Parts.All, p => p.Key == "Railings")].Value = "#FFE040";
+            Settings.PartColours[Array.FindIndex(Parts.All, p => p.Key == "Thrusters")].Value = "#40A0FF";
+            var src = StartOfRound.Instance.localPlayerController.gameplayCamera;
             var ship = GameObject.Find(Painter.Ship).transform;
             var c = GameObject.Find(Painter.Ship + "/ShipInside").GetComponent<Renderer>().bounds.center;
             var sides = new[] { ship.forward, -ship.forward, ship.right, -ship.right };
+            var go = new GameObject("SP-OutsideCam");
+            var cam = go.AddComponent<Camera>();
+            cam.CopyFrom(src);
+            var hd = go.AddComponent<UnityEngine.Rendering.HighDefinition.HDAdditionalCameraData>();
+            src.GetComponent<UnityEngine.Rendering.HighDefinition.HDAdditionalCameraData>()?.CopyTo(hd);
+            var rt = new RenderTexture(960, 540, 24);
+            cam.targetTexture = rt;
+            cam.fieldOfView = 60f;
+            cam.enabled = false;
             for (int i = 0; i < sides.Length; i++)
             {
-                var spot = c + sides[i] * 14f + Vector3.up * 20f;
-                if (!Physics.Raycast(spot, Vector3.down, out var hit, 60f, StartOfRound.Instance.collidersAndRoomMaskAndDefault)) { Note($"side {i}: no ground"); continue; }
-                player.TeleportPlayer(hit.point + Vector3.up * 0.2f);
-                yield return new WaitForSecondsRealtime(1f);
-                cam.transform.LookAt(c);
+                go.transform.position = c + sides[i] * 22f + Vector3.up * 5f;
+                go.transform.LookAt(c);
+                yield return null;
                 cam.Render();
-                var rt = cam.targetTexture;
-                if (rt == null) { Note("the player's camera has no picture of its own"); yield break; }
                 RenderTexture.active = rt;
                 var tex = new Texture2D(rt.width, rt.height, TextureFormat.RGB24, false);
                 tex.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0);
@@ -270,8 +277,11 @@ namespace ShipPainter.Tests
                 File.WriteAllBytes(Path.Combine(Dir, $"ShipPainter-2-outside-{i}.png"), tex.EncodeToPNG());
                 Destroy(tex);
             }
-            Note("pictures: 2-outside, from the player's camera");
-            Check("still painted after landing", Painter.Pieces > 0);
+            cam.targetTexture = null;
+            Destroy(go); Destroy(rt);
+            Note("pictures: 2-outside (outside green, railings yellow, thrusters blue)");
+            Check("still painted after landing", Painter.Pieces > 0 && Close(Painter.Shown(Surface.Outside), "#5CE070"));
+            foreach (var p in Settings.PartColours) p.Value = "";
         }
 
         static bool Close(Color a, string hex) { ColorUtility.TryParseHtmlString(hex, out var b); return Mathf.Abs(a.r - b.r) + Mathf.Abs(a.g - b.g) + Mathf.Abs(a.b - b.b) < 0.02f; }

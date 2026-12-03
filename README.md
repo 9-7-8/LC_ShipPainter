@@ -92,6 +92,14 @@ buttons take their colours, the charger's `BlackRubber` and the game's own `Blac
 share code, Game's colour puts them back. Pictures: [every part painted](test-logs/2026-12-03-parts/parts.png),
 [painter](test-logs/2026-12-03-parts/painter.png).
 
+2026-12-03, everything so far with LethalConfig 1.4.6 installed: **48/48**
+([selftest.txt](test-logs/2026-12-03-full-with-lethalconfig/selftest.txt)). Both pause-menu buttons fit
+([picture](test-logs/2026-12-03-full-with-lethalconfig/pause-menu-with-lethalconfig.png)). Landed on Experimentation, the outside
+green and the railings yellow, from four sides ([picture](test-logs/2026-12-03-full-with-lethalconfig/outside.png); taken by a copy
+of the player's camera with the same HDRP settings). The thrusters were painted blue but are hidden under the ship in these shots.
+The log's errors are the game's own (`IngamePlayerSettings.waitToLoadSettings` at the menu, `MeteorShowers.MeteorUpdate` while the
+moon unloads).
+
 Earlier probes: HDRP decals were tried first and dropped (they also paint the floor and furniture in front of a wall).
 
 ## Building
