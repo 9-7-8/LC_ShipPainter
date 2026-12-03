@@ -157,6 +157,10 @@ Setting up the ship takes about 110 ms once per lobby with it (11 meshes), 51 ms
 Earlier probes: HDRP decals were tried first and dropped (they also paint the floor and furniture in front of a wall).
 
 ## Building
+The Thunderstore page is [release/README.md](release/README.md) (with [screenshots](docs/screenshots) from the self-tests);
+`python -I tools/package_release.py` makes the package from a Release build and refuses it if the DLL has any test code.
+Not released yet.
+
 `dotnet build -c Debug` in `src/ShipPainter` (Debug includes the game probe; Release has no test code). It builds against the
 game's DLLs and a profile's BepInEx; the build copies itself into a test profile only.
 

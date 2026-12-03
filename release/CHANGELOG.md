@@ -1,0 +1,12 @@
+# Changelog
+
+## 0.1.0 (not released yet)
+- Paint the ship from the pause menu (Paint ship): inside walls, floor, ceiling, outside, the six ceiling lights, and the ship's
+  parts (doors, door buttons, desk, control panel, monitors, terminal, charger, storage closet, bunk beds, beams, railings,
+  thrusters).
+- Patterns on the walls, floor, ceiling and outside, tinted by the colour: Stripes, Pinstripes, Checks, Dots, Hearts, Stars,
+  Wainscot, Crown moulding, Wood planks, Square tiles, Diamonds; four sizes.
+- Your own PNG or JPG pictures as wallpaper (BepInEx/config/ShipPainter/Pictures).
+- The host's paint job, pictures included, is shown to everyone (can be switched off per player).
+- Share codes: Copy code and Paste code.
+- Works with ShipWindows. Settings in LethalConfig.

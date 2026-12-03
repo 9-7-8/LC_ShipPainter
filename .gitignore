@@ -5,3 +5,4 @@ work/
 bin/
 obj/
 __pycache__/
+release/*.zip
