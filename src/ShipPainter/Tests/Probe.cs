@@ -38,6 +38,7 @@ namespace ShipPainter.Tests
             while ((sor = StartOfRound.Instance) == null || sor.localPlayerController == null) yield return new WaitForSecondsRealtime(0.5f);
             yield return new WaitForSecondsRealtime(2f);
             try { InOrbit(); } catch (Exception e) { Check("orbit part ran", false, e.ToString()); }
+            yield return Painter_();
             for (float t = 0; t < 300 && !sor.shipHasLanded; t += 1f) yield return new WaitForSecondsRealtime(1f);
             yield return new WaitForSecondsRealtime(4f);
             yield return Landed();
@@ -87,6 +88,77 @@ namespace ShipPainter.Tests
             Check("a wrong value keeps the game's colour", !Close(Of(Surface.Walls), "#FF8CC8"));
             Set(Surface.Walls, "FF8CC8");
             Check("a hex code without # works", Close(Of(Surface.Walls), "#FF8CC8"));
+        }
+
+        /// <summary>The in-game painter, driven as a player would: pause menu, Paint ship, pick a row, pick a colour, Back.</summary>
+        IEnumerator Painter_()
+        {
+            var qm = StartOfRound.Instance.localPlayerController.quickMenuManager;
+            var b = PaintScreen.Button;
+            Check("there is a Paint ship button in the pause menu", b != null);
+            if (b == null) yield break;
+            var label = b.GetComponentInChildren<TMPro.TextMeshProUGUI>(true)?.text;
+            Check("it reads \"> Paint ship\"", label == "> Paint ship", label);
+            var ys = qm.mainButtonsPanel.GetComponentsInChildren<UnityEngine.UI.Button>(true).Select(x => ((RectTransform)x.transform).anchoredPosition.y).ToList();
+            Check("no two pause-menu buttons are in the same place", ys.Distinct().Count() == ys.Count, string.Join(", ", ys.Select(y => y.ToString("0"))));
+            var quit = qm.mainButtonsPanel.transform.Find("Quit");
+            Check("it sits just above Quit", quit != null && ((RectTransform)b.transform).anchoredPosition.y > ((RectTransform)quit.transform).anchoredPosition.y);
+
+            // look at a wall first, as the hint says
+            var cam = StartOfRound.Instance.localPlayerController.gameplayCamera;
+            var room = Room();
+            cam.transform.LookAt(new Vector3(room.max.x, room.center.y, room.center.z));
+            qm.OpenQuickMenu();
+            yield return null;
+            yield return Screen("3-pause-menu");
+            b.GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+            yield return null;
+            Check("the button opens the painter", PaintScreen.IsOpen);
+            Check("the pause menu's buttons hide while it's open", !qm.mainButtonsPanel.activeSelf);
+            var cfg = Settings.File.ConfigFilePath;
+            PaintScreen.Select(0);
+            var sw = Stopwatch.StartNew();
+            for (int i = 0; i < 30; i++) PaintScreen.SetColour("#" + ColorUtility.ToHtmlStringRGB(Color.HSVToRGB(i / 30f, 0.6f, 1f)));
+            Note($"30 colour changes (like a drag) took {sw.Elapsed.TotalMilliseconds:0.00} ms");
+            PaintScreen.SetColour("#C080FF");
+            Check("the inside walls take the picked colour", Close(Painter.Shown(Surface.Walls), "#C080FF"));
+            Check("the settings file isn't written while painting", !File.ReadAllText(cfg).Contains("C080FF"));
+            PaintScreen.Select(4); PaintScreen.SelectLight(0);
+            PaintScreen.SetColour("#80FFC0");
+            Check("Lights / All paints all six lights", Enumerable.Range(0, 6).All(i => Close(Painter.LightShown(i), "#80FFC0")));
+            PaintScreen.SelectLight(2);
+            PaintScreen.SetColour("");
+            Check("Game's colour on light 2 only resets that one", !Close(Painter.LightShown(1), "#80FFC0") && Close(Painter.LightShown(0), "#80FFC0"));
+            PaintScreen.Select(0);
+            yield return null;
+            yield return Screen("4-painter");
+            var back = GameObject.Find("ShipPainterScreen/Panel/Back") ?? FindIn(qm.menuContainer.transform, "Back");
+            back?.GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+            yield return null;
+            Check("Back closes the painter and shows the pause menu again", !PaintScreen.IsOpen && qm.mainButtonsPanel.activeSelf);
+            Check("closing saves the paint job to the settings file", File.ReadAllText(cfg).Contains("C080FF"));
+            PaintScreen.Button.GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+            yield return null;
+            qm.CloseQuickMenu();
+            Check("closing the pause menu closes the painter too", !PaintScreen.IsOpen);
+            foreach (var s in Surfaces.All) Set(s, "");
+            foreach (var l in Settings.Lights) l.Value = "";
+        }
+
+        static GameObject FindIn(Transform t, string name)
+        {
+            foreach (var x in t.GetComponentsInChildren<Transform>(true)) if (x.name == name && x.parent.name == "Panel") return x.gameObject;
+            return null;
+        }
+
+        /// <summary>The whole screen, menus included.</summary>
+        static IEnumerator Screen(string name)
+        {
+            yield return new WaitForEndOfFrame();
+            var tex = ScreenCapture.CaptureScreenshotAsTexture();
+            File.WriteAllBytes(Path.Combine(Dir, $"ShipPainter-{name}.png"), tex.EncodeToPNG());
+            Destroy(tex);
+            Note($"picture: {name}");
         }
 
         /// <summary>Outside, through the player's own camera (a bare test camera draws the ship's outside wrongly): the player is

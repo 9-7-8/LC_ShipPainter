@@ -59,6 +59,20 @@ namespace ShipPainter
             shipNow = null;
         }
 
+        /// <summary>The colour a surface shows now (the game's own if it isn't painted, or grey if the ship isn't loaded).</summary>
+        internal static Color Shown(Surface s)
+        {
+            foreach (var sp in split) foreach (var p in sp.Parts) if (p.Surface == s) return p.Material.color;
+            return Settings.Parse(Settings.Colours[s].Value) ?? Color.gray;
+        }
+
+        /// <summary>The colour a ceiling light shows now.</summary>
+        internal static Color LightShown(int i)
+        {
+            if (i < lights.Count && lights[i].light != null) return lights[i].light.color;
+            return Settings.Parse(Settings.Lights[i].Value) ?? Color.white;
+        }
+
         /// <summary>Paints everything from the settings. Cheap: only colours change.</summary>
         internal static void ApplyAll()
         {
