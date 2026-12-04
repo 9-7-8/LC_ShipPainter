@@ -72,7 +72,8 @@ ship. Pictures travel as a fingerprint in the code, so your friend sees one only
 - While you have the painter open you see your own paint job: that's what everyone sees when you host.
 - Rather keep your own colours in other people's lobbies? Switch off `ShowHostsPaintJob` in the config (or in LethalConfig).
 - Players without the mod just see the game's ship. If the host doesn't have it, everyone sees their own.
-- **Two people playing together hasn't been tested yet** (see Testing). If you try it, please tell us how it went.
+- **Two people playing together hasn't been tested by people yet** (only by two copies of the game on one PC; see Testing). If you
+  try it, please tell us how it went.
 
 ## Compatibility
 
@@ -95,10 +96,10 @@ ship. Pictures travel as a fingerprint in the code, so your friend sees one only
 
 Tested on Lethal Company v81 by its own automated self-test with **one player** (a new save, the painter driven as a player
 would, then landing on Experimentation): colours, lights, parts, patterns, pictures, share codes, and a guest's view with the
-host's paint job and picture fed in locally. **Not yet played by people, and not yet tested with two players**, so receiving the
-host's paint job and pictures over the network is still unchecked.
+host's paint job and picture fed in locally. Then two copies of the game on one PC over LAN: the guest, with no paint job or
+pictures of its own, got the host's paint job and picture. **Not yet played by people.**
 
-<details><summary>Every test run (8)</summary>
+<details><summary>Every test run (10)</summary>
 
 | Date | Mod version | Game | Players | Other mods installed | What was done | Result |
 |---|---|---|---|---|---|---|
@@ -110,5 +111,7 @@ host's paint job and pictures over the network is still unchecked.
 | 2026-12-03 | 0.1.0 (before release) | v81 | 1 | LethalConfig | Self-test: patterns and pictures | 65 of 65 passed |
 | 2026-12-03 | 0.1.0 (before release) | v81 | 1 | LethalConfig, ShipWindows and what it needs | Self-test: everything | 65 passed, but nothing showed on ShipWindows' ship (fixed; a check for it added) |
 | 2026-12-03 | 0.1.0 (before release) | v81 | 1 | Same, then LethalConfig alone | Self-test: everything, with the new check | 66 of 66 passed both times |
+| 2026-12-03 | 0.1.0 (before release) | v81 | 2 (two copies on one PC, LAN) | LethalConfig | The host's paint job and picture reach a guest who has neither | Received both times; one run had two of the test runner's own steps fail (scrap drop, a moment's death), the other passed every step |
+| 2026-12-03 | 0.1.0 (before release) | v81 | 1 | All our other mods (Company R&D, Suit Tailor, LazyMoons, Crew Expendable, Pegasus in a Jar, Collider Fix, Modpack Harmonizer) | Start, new save, land, die, take off | Every step passed, no errors from Ship Painter |
 
 </details>
