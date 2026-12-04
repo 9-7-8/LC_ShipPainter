@@ -1,11 +1,11 @@
 # Ship Painter
 
-**Work in progress, not released.** A Lethal Company (v81) mod to paint the ship: its own colour for the inside walls, floor,
+**[0.1.0 is a GitHub pre-release](https://github.com/9-7-8/LC_ShipPainter/releases/tag/v0.1.0)** (2026-12-03; not yet played by people, not on Thunderstore). A Lethal Company (v81) mod to paint the ship: its own colour for the inside walls, floor,
 ceiling, outside, lights and parts, and patterns or your own pictures as wallpaper, tinted by the colour. The host's paint job is shown to everyone in the
 lobby. Based on [ShipColors](https://github.com/darmuh/ShipColors) by darmuh (MIT, see [CREDITS.md](CREDITS.md)), without its
 OpenLib dependency.
 
-## What works now (0.1.0 in progress)
+## What it does (0.1.0)
 **The painter:** pause menu > **Paint ship** opens a panel on the left: pick Inside walls, Floor, Ceiling, Outside, Lights (all six
 or one) or one of the ship's parts (doors, door buttons, desk, control panel, monitors, terminal, charger, storage closet, bunk beds
 and file cabinet, beams, railings, thrusters), then a colour (square + hue bar, hex box, Random). **Game's colour** puts the game's own back; **Back** returns to the pause
@@ -195,7 +195,7 @@ Earlier probes: HDRP decals were tried first and dropped (they also paint the fl
 ## Building
 The Thunderstore page is [release/README.md](release/README.md) (with [screenshots](docs/screenshots) from the self-tests);
 `python -I tools/package_release.py` makes the package from a Release build and refuses it if the DLL has any test code.
-Not released yet.
+0.1.0: GitHub pre-release only (Thunderstore later).
 
 `dotnet build -c Debug` in `src/ShipPainter` (Debug includes the game probe; Release has no test code). It builds against the
 game's DLLs and a profile's BepInEx; the build copies itself into a test profile only.
