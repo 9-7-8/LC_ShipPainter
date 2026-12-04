@@ -1,0 +1,20 @@
+[Info   :Ship Painter] Ship Painter 0.1.0 loaded
+[Info   :Ship Painter] ShipInside: split into 13 pieces (Inside walls 4, Floor 4, Outside 4, Ceiling 1), 25773 vertices, floor at 2.094 m, walls 1.00 m high
+[Info   :Ship Painter] ShipHull: split into 3 pieces (Inside walls 1, Floor 1, Outside 1), 984 vertices, floor at 0.304 m, walls 3.93 m high
+[Info   :Ship Painter] Floor0: split into 2 pieces (Inside walls 1, Floor 1), 154 vertices, floor at 0.304 m, walls 3.93 m high
+[Info   :Ship Painter] FloorWindow0: split into 2 pieces (Outside 1, Floor 1), 52 vertices, floor at 0.304 m, walls 3.93 m high
+[Info   :Ship Painter] Floor1: split into 5 pieces (Floor 2, Outside 2, Inside walls 1), 536 vertices, floor at 0.304 m, walls 3.93 m high
+[Info   :Ship Painter] Roof0: split into 5 pieces (Inside walls 2, Outside 2, Ceiling 1), 1311 vertices, floor at 0.304 m, walls 3.93 m high
+[Info   :Ship Painter] RoofWindow0: split into 2 pieces (Outside 1, Ceiling 1), 40 vertices, floor at 0.304 m, walls 3.93 m high
+[Info   :Ship Painter] WallOut: split into 3 pieces (Inside walls 1, Floor 1, Outside 1), 1331 vertices, floor at 0.304 m, walls 3.93 m high
+[Info   :Ship Painter] WallIn: split into 4 pieces (Inside walls 1, Floor 1, Ceiling 1, Outside 1), 732 vertices, floor at 0.304 m, walls 3.93 m high
+[Info   :Ship Painter] Detail: split into 9 pieces (Inside walls 2, Floor 2, Outside 2, Ceiling 1), 4630 vertices, floor at 0.304 m, walls 3.93 m high
+[Info   :Ship Painter] Detail0: split into 2 pieces (Inside walls 1, Floor 1), 54 vertices, floor at 0.304 m, walls 3.93 m high
+[Info   :Ship Painter] Wall: split into 3 pieces (Inside walls 1, Floor 1, Outside 1), 2806 vertices, floor at 0.304 m, walls 3.93 m high
+[Info   :Ship Painter] Beams: split into 3 pieces (Inside walls 1, Floor 1, Outside 1), 2746 vertices, floor at 0.304 m, walls 3.93 m high
+[Info   :Ship Painter] Parts: 20 materials in 31 renderers
+[Info   :Ship Painter] The ship is ready to paint (70 ms, once per lobby)
+[Info   :Ship Painter] Paint ship button added to the pause menu
+[Info   :Ship Painter] Showing the host's paint job
+[Info   :Ship Painter] Showing the host's paint job
+[Info   :Ship Painter] Got the host's picture (33 KB)

@@ -61,15 +61,37 @@ namespace ShipPainter
             if (sor != null) watching = sor.StartCoroutine(Watch());
         }
 
-        /// <summary>The renderers to split: ShipInside, ShipHull and every mesh inside ShipInside.</summary>
-        static IEnumerable<Renderer> Candidates()
+        /// <summary>The renderers to split: ShipInside, ShipHull, every mesh inside ShipInside, and other mods' ships.</summary>
+        internal static IEnumerable<Renderer> Candidates()
         {
             var inside = GameObject.Find(Inside);
             if (inside != null)
                 foreach (var r in inside.GetComponentsInChildren<MeshRenderer>(true)) yield return r;
             var hull = GameObject.Find(Hull)?.GetComponent<Renderer>();
             if (hull != null) yield return hull;
+            var ship = shipNow != null ? shipNow : GameObject.Find(Ship);
+            if (ship == null) yield break;
+            foreach (Transform child in ship.transform)
+                if (OtherShips.Contains(child.name))
+                    foreach (var r in child.GetComponentsInChildren<MeshRenderer>(true)) yield return r;
         }
+
+        /// <summary>Ships other mods build next to ShipInside (and hide ShipInside): Wider Ship's wider ship ("ShipLeft", "ShipRight"
+        /// or "ShipBoth") and its inner walls, and 2 Story Ship's ("MelanieShip"). They use the game's own wall, floor and hull
+        /// materials, so they are split the same way.</summary>
+        internal static readonly HashSet<string> OtherShips = new HashSet<string> { "ShipLeft", "ShipRight", "ShipBoth", "wall_left", "wall_right", "MelanieShip" };
+
+        /// <summary>The floor's height and the walls' height every piece uses, so patterns line up across pieces: ShipInside's as
+        /// measured, if they look like the game's own ship; else the game's own ship's (mods that make the room bigger, like 2 Story
+        /// Ship, also move the room's bounds, and then ShipInside measures wrong).</summary>
+        static (float floorY, float wallH) Levels()
+        {
+            var first = split.FirstOrDefault(sp => sp.Renderer != null && sp.Renderer.name == "ShipInside");
+            return first != null && first.WallHeight >= 3f && first.WallHeight <= 5f ? (first.FloorY, first.WallHeight) : (GameFloorY, GameWallH);
+        }
+
+        /// <summary>The game's own ship, measured (v81): the floor 0.304 m up in the ship, the walls 3.93 m high.</summary>
+        const float GameFloorY = 0.304f, GameWallH = 3.93f;
 
         /// <summary>Splits the renderers not looked at yet; drops the ones another mod has destroyed. True if anything changed.</summary>
         static bool SplitNew()
@@ -79,8 +101,7 @@ namespace ShipPainter
             foreach (var r in Candidates())
             {
                 if (!seen.Add(r)) continue;
-                var first = split.FirstOrDefault(sp => sp.Renderer != null && sp.Renderer.name == "ShipInside");
-                (float, float)? levels = first != null ? (first.FloorY, first.WallHeight) : ((float, float)?)null;
+                (float, float)? levels = r.name == "ShipInside" ? ((float, float)?)null : Levels();
                 try { var s = Splitter.Make(r, room, shipNow.transform, levels); if (s != null) { split.Add(s); changed = true; } }
                 catch (Exception e) { Plugin.Log.LogError($"Couldn't split {r.name}, so it isn't painted: {e}"); }
             }
@@ -96,11 +117,7 @@ namespace ShipPainter
                 yield return wait;
                 if (shipNow == null) yield break;
                 bool any = split.Any(sp => sp.Renderer == null);
-                if (!any)
-                {
-                    var inside = GameObject.Find(Inside);
-                    if (inside != null) foreach (var r in inside.GetComponentsInChildren<MeshRenderer>(true)) if (!seen.Contains(r)) { any = true; break; }
-                }
+                if (!any) any = Candidates().Any(r => !seen.Contains(r));
                 if (!any) continue;
                 try { if (SplitNew()) { ApplyAll(); Plugin.Log.LogInfo($"The ship changed (another mod), {Pieces} pieces now"); } }
                 catch (Exception e) { Plugin.Log.LogError("Couldn't paint the ship's new parts: " + e); }
@@ -157,7 +174,7 @@ namespace ShipPainter
                 var c = job.Surface(s);
                 foreach (var sp in split) sp.Paint(s, c);
             }
-            float wallH = split.FirstOrDefault(sp => sp.Renderer != null && sp.Renderer.name == "ShipInside")?.WallHeight ?? (split.Count > 0 ? split[0].WallHeight : 3.5f);
+            float wallH = Levels().wallH;
             var inUse = new HashSet<string>();
             foreach (var s in Surfaces.All)
             {

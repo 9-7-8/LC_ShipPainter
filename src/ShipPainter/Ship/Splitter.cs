@@ -43,10 +43,19 @@ namespace ShipPainter
         internal static Splitter Make(Renderer r, Bounds room, Transform ship, (float floorY, float wallH)? levels = null)
         {
             var mf = r != null ? r.GetComponent<MeshFilter>() : null;
-            var mesh = mf != null ? mf.sharedMesh : null;
-            if (mesh == null || !mesh.isReadable) { Plugin.Log.LogWarning($"{r?.name}: its mesh can't be read, so it can't be painted"); return null; }
+            var gameMesh = mf != null ? mf.sharedMesh : null;
+            if (gameMesh == null) return null;
             var mats = r.sharedMaterials;
-            if (!mats.Take(mesh.subMeshCount).Any(Paintable)) return null;
+            if (!mats.Take(gameMesh.subMeshCount).Any(Paintable)) return null;
+            // other mods' meshes may be GPU-only (not readable): read them back from the graphics card once
+            var mesh = gameMesh.isReadable ? gameMesh : MeshReader.Copy(gameMesh);
+            if (mesh == null) { Plugin.Log.LogWarning($"{r.name}: its mesh can't be read, so it can't be painted"); return null; }
+            try { return Build(r, mf, gameMesh, mesh, mats, room, ship, levels); }
+            finally { if (mesh != gameMesh) Object.Destroy(mesh); }
+        }
+
+        static Splitter Build(Renderer r, MeshFilter mf, Mesh gameMesh, Mesh mesh, Material[] mats, Bounds room, Transform ship, (float floorY, float wallH)? levels)
+        {
 
             var grown = new Bounds(room.center, room.size + Vector3.one * 0.8f);
             var verts = mesh.vertices;
@@ -75,7 +84,7 @@ namespace ShipPainter
                 foreach (var kv in bySurface.OrderBy(k => k.Key)) groups.Add((sm, kv.Key, kv.Value));
             }
 
-            var sp = new Splitter { Renderer = r, original = mesh, originalMaterials = mats };
+            var sp = new Splitter { Renderer = r, original = gameMesh, originalMaterials = mats };
             sp.FloorY = floorN > 0 ? floorSum / floorN : Local(room.min).y;
             float ceil = ceilN > 0 ? ceilSum / ceilN : Local(room.max).y;
             sp.WallHeight = Mathf.Max(1f, ceil - sp.FloorY);
@@ -94,7 +103,7 @@ namespace ShipPainter
             var flat = new List<Vector2>(new Vector2[verts.Length]);
 
             sp.copy = Object.Instantiate(mesh);
-            sp.copy.name = mesh.name + " (Ship Painter)";
+            sp.copy.name = gameMesh.name + " (Ship Painter)";
             var newTris = new List<List<int>>();
             var newMats = new Material[groups.Count];
             for (int g = 0; g < groups.Count; g++)
@@ -143,7 +152,7 @@ namespace ShipPainter
             mf.sharedMesh = sp.copy;
             r.sharedMaterials = newMats;
             Plugin.Log.LogInfo($"{r.name}: split into {groups.Count} pieces (" + string.Join(", ", sp.Parts.GroupBy(p => p.Surface).Select(x => $"{Surfaces.Label(x.Key)} {x.Count()}"))
-                + $"), {pos.Count} vertices, walls {sp.WallHeight:0.00} m high");
+                + $"), {pos.Count} vertices, floor at {sp.FloorY:0.000} m, walls {sp.WallHeight:0.00} m high");
             return sp;
         }
 

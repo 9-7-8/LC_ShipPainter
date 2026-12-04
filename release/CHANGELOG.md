@@ -9,4 +9,4 @@
 - Your own PNG or JPG pictures as wallpaper (BepInEx/config/ShipPainter/Pictures).
 - The host's paint job, pictures included, is shown to everyone (can be switched off per player).
 - Share codes: Copy code and Paste code.
-- Works with ShipWindows. Settings in LethalConfig.
+- Works with ShipWindows, Wider Ship and 2 Story Ship. Settings in LethalConfig.

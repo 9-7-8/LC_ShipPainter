@@ -39,6 +39,8 @@ The same colours are settings too (the settings file or LethalConfig (each a hex
 Only the ship itself is painted, inside and out: not furniture bought from the store, and nothing is hidden (ShipColors' generated
 mode and visibility settings are left out on purpose). Patterns and pictures go on the four big surfaces, not on the parts.
 
+**Other ship mods:** works with ShipWindows, Wider Ship and 2 Story Ship (see How it works).
+
 ## How it works
 The ship's walls can't simply be recoloured: one mesh (`Environment/HangarShip/ShipInside`) is both the inside and the outside,
 and its materials (`HangarShipRoomMetal`, `HangarShipFloor`, `HangarShipHull`) are shared with other parts of the ship. So once
@@ -51,8 +53,18 @@ the triangles of those materials split into one piece per surface, each with its
 The same is done for every mesh another mod puts inside `ShipInside`: [ShipWindows](https://thunderstore.io/c/lethal-company/p/TestAccount666/ShipWindows/)
 hides `ShipInside` and puts its own ship with holes for the windows there (`DecapitatedShip`, with materials of the same names),
 and adds each window's frame when one is bought; after a ship reset it builds them again. A quick look once a second (the
-renderers under `ShipInside`, none of them read) splits anything new and drops what was destroyed. Every piece uses the game
-ship's own floor and ceiling heights, so wall patterns line up across them.
+renderers under `ShipInside` and the other ships below, none of them read) splits anything new and drops what was destroyed.
+
+Other mods build their own ship next to `ShipInside` and hide it: [Wider Ship](https://thunderstore.io/c/lethal-company/p/mborsh/Wider_Ship_Mod/)
+(`ShipLeft`, `ShipRight` or `ShipBoth`, and its inner walls `wall_left` and `wall_right`) and
+[2 Story Ship](https://thunderstore.io/c/lethal-company/p/MelanieMelicious/MelanieMelicious_2_sToRy_ShIp__works_w_Wider_Ship_Mod/)
+(`MelanieShip`). Their models use the game's own wall, floor and hull materials, so the meshes under those names are split the same
+way. Wider Ship's meshes live only on the graphics card (not readable), so `MeshReader` reads their vertex and index buffers back
+once (`Mesh.GetVertexBuffer`, `GetIndexBuffer`) and splits that copy.
+
+Every piece uses one floor height and one wall height, so wall patterns line up across them: `ShipInside`'s, measured, when they look
+like the game's ship (walls 3 to 5 m high); otherwise the game's own (floor 0.304 m up, walls 3.93 m), because 2 Story Ship also
+moves the room's bounds and `ShipInside` then measures wrong.
 
 The copy replaces the mesh in the renderer's `MeshFilter` (colliders keep the game's mesh). Nothing is drawn twice or on top of
 anything, so it costs no more to draw than the game's own ship. A colour change only sets a material's colour (the game's
@@ -152,7 +164,17 @@ A new check now looks at what is actually drawn ("every visible wall model in th
 with it, `ShipInside` alone without). Pictures: [wainscot and checks inside](test-logs/2026-12-03-with-shipwindows/inside-wainscot.png),
 [picture](test-logs/2026-12-03-with-shipwindows/inside-picture.png), [outside](test-logs/2026-12-03-with-shipwindows/outside.png).
 Setting up the ship takes about 110 ms once per lobby with it (11 meshes), 51 ms without. Not tested: buying a window in a game
-(the once-a-second look should pick it up), Wider Ship, 2 Story Ship.
+(the once-a-second look should pick it up). Wider Ship and 2 Story Ship: tested later, see below.
+
+2026-12-03, with [Wider Ship](https://thunderstore.io/c/lethal-company/p/mborsh/Wider_Ship_Mod/) 1.4.3 (its default: wider on
+both sides; with Matty's Fixes, MonkeyInjectionLibrary and VertexLibrary), with
+[2 Story Ship](https://thunderstore.io/c/lethal-company/p/MelanieMelicious/MelanieMelicious_2_sToRy_ShIp__works_w_Wider_Ship_Mod/)
+2.2.17, and with both: **66/66** each ([logs and pictures](test-logs/2026-12-03-wider-ship-2-story-ship)). The first runs also
+passed 65 checks but failed the "what's actually drawn" check: nothing showed, because both build their own ship next to
+`ShipInside`. Fixed as described above. Then: Wider Ship's 6 visible models painted (its meshes read back from the graphics card;
+setting up the ship 102 ms once per lobby), 2 Story Ship's 9 (62 ms), both together 10 (70 ms). The game's own ship again
+afterwards: 66/66, 53 ms. Some of 2 Story Ship's walls use a material of its own (light grey) and keep their look.
+A ship reset or buying a window with these mods wasn't tried.
 
 2026-12-03, two copies of the game over LAN on one PC (the Modpack Builder's `lan.py`; the Release package, no test code): the
 host had white walls with a 1600x900 test picture (Huge), pink hearts on the floor, a blue ceiling, a green outside and a red light;

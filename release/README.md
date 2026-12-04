@@ -3,6 +3,8 @@
 ![Lethal Company: tested on v81](https://img.shields.io/badge/Lethal%20Company-tested%20on%20v81-d6409f?style=flat-square&labelColor=1d1f24)
 [![needs: BepInEx 5](https://img.shields.io/badge/needs-BepInEx%205-d6409f?style=flat-square&labelColor=1d1f24)](https://thunderstore.io/c/lethal-company/p/BepInEx/BepInExPack/)
 [![works with: ShipWindows](https://img.shields.io/badge/works%20with-ShipWindows-d6409f?style=flat-square&labelColor=1d1f24)](https://thunderstore.io/c/lethal-company/p/TestAccount666/ShipWindows/)
+[![works with: Wider Ship](https://img.shields.io/badge/works%20with-Wider%20Ship-d6409f?style=flat-square&labelColor=1d1f24)](https://thunderstore.io/c/lethal-company/p/mborsh/Wider_Ship_Mod/)
+[![works with: 2 Story Ship](https://img.shields.io/badge/works%20with-2%20Story%20Ship-d6409f?style=flat-square&labelColor=1d1f24)](https://thunderstore.io/c/lethal-company/p/MelanieMelicious/MelanieMelicious_2_sToRy_ShIp__works_w_Wider_Ship_Mod/)
 ![who needs it: the host, to show everyone](https://img.shields.io/badge/who%20needs%20it-the%20host%2C%20to%20show%20everyone-d6409f?style=flat-square&labelColor=1d1f24)
 [![licence: GPL-3.0](https://img.shields.io/badge/licence-GPL--3.0-d6409f?style=flat-square&labelColor=1d1f24)](https://github.com/9-7-8/LC_ShipPainter/blob/HEAD/LICENSE)
 
@@ -80,7 +82,8 @@ ship. Pictures travel as a fingerprint in the code, so your friend sees one only
 - **ShipWindows**: its ship with windows is painted too, inside and out, and windows added later are picked up.
 - **LethalConfig** (optional): every setting in game.
 - Only the ship itself is painted: furniture bought from the store keeps its look, and nothing is hidden.
-- Other mods that change the ship's walls (Wider Ship, 2 Story Ship) haven't been tested yet.
+- **Wider Ship** and **2 Story Ship** (alone or together): their bigger ships are painted, patterns and pictures included. A few of
+  2 Story Ship's own walls use its own material and keep their look.
 
 ## Links
 
@@ -99,7 +102,7 @@ would, then landing on Experimentation): colours, lights, parts, patterns, pictu
 host's paint job and picture fed in locally. Then two copies of the game on one PC over LAN: the guest, with no paint job or
 pictures of its own, got the host's paint job and picture. **Not yet played by people.**
 
-<details><summary>Every test run (10)</summary>
+<details><summary>Every test run (11)</summary>
 
 | Date | Mod version | Game | Players | Other mods installed | What was done | Result |
 |---|---|---|---|---|---|---|
@@ -111,6 +114,7 @@ pictures of its own, got the host's paint job and picture. **Not yet played by p
 | 2026-12-03 | 0.1.0 (before release) | v81 | 1 | LethalConfig | Self-test: patterns and pictures | 65 of 65 passed |
 | 2026-12-03 | 0.1.0 (before release) | v81 | 1 | LethalConfig, ShipWindows and what it needs | Self-test: everything | 65 passed, but nothing showed on ShipWindows' ship (fixed; a check for it added) |
 | 2026-12-03 | 0.1.0 (before release) | v81 | 1 | Same, then LethalConfig alone | Self-test: everything, with the new check | 66 of 66 passed both times |
+| 2026-12-03 | 0.1.0 (before release) | v81 | 1 | LethalConfig; Wider Ship 1.4.3, then 2 Story Ship 2.2.17, then both | Self-test: everything | 65 passed, but nothing showed on their ships (fixed); then 66 of 66 with each and with both |
 | 2026-12-03 | 0.1.0 (before release) | v81 | 2 (two copies on one PC, LAN) | LethalConfig | The host's paint job and picture reach a guest who has neither | Received both times; one run had two of the test runner's own steps fail (scrap drop, a moment's death), the other passed every step |
 | 2026-12-03 | 0.1.0 (before release) | v81 | 1 | All our other mods (Company R&D, Suit Tailor, LazyMoons, Crew Expendable, Pegasus in a Jar, Collider Fix, Modpack Harmonizer) | Start, new save, land, die, take off | Every step passed, no errors from Ship Painter |
 

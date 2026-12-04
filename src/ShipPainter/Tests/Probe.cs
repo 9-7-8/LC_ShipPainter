@@ -17,6 +17,22 @@ namespace ShipPainter.Tests
         static int passed, failed;
         static string Dir => Paths.BepInExRootPath;
 
+        /// <summary>Every model on the ship that is drawn, with its path, materials, size and whether it is ours: for other ship mods.</summary>
+        static void DumpRenderers()
+        {
+            var ship = GameObject.Find(Painter.Ship);
+            if (ship == null) return;
+            var sb = new System.Text.StringBuilder();
+            foreach (var r in ship.GetComponentsInChildren<MeshRenderer>(false))
+            {
+                if (!r.enabled) continue;
+                var path = r.name; for (var t = r.transform.parent; t != null && t != ship.transform; t = t.parent) path = t.name + "/" + path;
+                var mf = r.GetComponent<MeshFilter>();
+                sb.AppendLine($"{path} | {string.Join(", ", r.sharedMaterials.Select(m => m == null ? "null" : m.name + " [" + (m.shader != null ? m.shader.name : "") + "]"))} | size {r.bounds.size} | verts {(mf != null && mf.sharedMesh != null ? mf.sharedMesh.vertexCount : 0)} | readable {(mf != null && mf.sharedMesh != null && mf.sharedMesh.isReadable)}");
+            }
+            File.WriteAllText(Path.Combine(Dir, "ShipPainter-renderers.txt"), sb.ToString());
+        }
+
         internal static void StartIfAsked(BaseUnityPlugin plugin)
         {
             if (!Environment.GetCommandLineArgs().Contains("--sp-probe")) return;
@@ -68,6 +84,7 @@ namespace ShipPainter.Tests
             var eye = new Vector3(b.center.x, b.min.y + 1.6f, b.center.z);
             var dirs = new[] { Vector3.right, Vector3.left, Vector3.forward, Vector3.back };
             Shoot("0-game", eye, dirs);
+            DumpRenderers();
 
             var beams = GameObject.Find(Painter.Ship + "/ShipSupportBeams")?.GetComponent<Renderer>()?.sharedMaterial;
             var beamsBefore = beams != null ? beams.color : Color.clear;
@@ -80,8 +97,8 @@ namespace ShipPainter.Tests
             Check("inside walls are pink", Close(Of(Surface.Walls), "#FF8CC8"), Of(Surface.Walls).ToString());
             Check("floor is blue", Close(Of(Surface.Floor), "#7FB2FF"), Of(Surface.Floor).ToString());
             Check("outside is green", Close(Of(Surface.Outside), "#5CE070"), Of(Surface.Outside).ToString());
-            // what is actually drawn: every visible model in ShipInside (other mods put their own ship there) has our pieces
-            var shown = GameObject.Find(Painter.Ship + "/ShipInside").GetComponentsInChildren<MeshRenderer>(false).Where(r => r.enabled
+            // what is actually drawn: every visible model in ShipInside and other mods' ships (ShipWindows, Wider Ship, 2 Story Ship) has our pieces
+            var shown = Painter.Candidates().Where(r => r != null && r.enabled && r.gameObject.activeInHierarchy && r.name != "ShipHull"
                 && r.sharedMaterials.Any(m => m != null && (m.name.StartsWith("HangarShipRoomMetal") || m.name.StartsWith("HangarShipFloor") || m.name.StartsWith("HangarShipHull")))).ToList();
             var unpainted = shown.Where(r => !r.sharedMaterials.Any(m => m != null && m.name.Contains("Ship Painter"))).Select(r => r.name).ToList();
             Check("every visible wall model in the ship is painted", shown.Count > 0 && unpainted.Count == 0,
