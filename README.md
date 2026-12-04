@@ -111,6 +111,8 @@ for) and shows it only if the hash matches.
 | `QuickMenuManager::CloseQuickMenuPanels` | Postfix | The pause menu went back to its main page or closed: close the painter (and save) |
 
 ## Testing
+**Help test it with two players:** [how to test](test-logs/HOW-TO-TEST.html) (download it and open it in a browser) gives the mods to install, who does what, and where to send the logs.
+
 Debug build, `--sp-probe`, driven by the Modpack Builder smoke test (new save, orbit, land). 2026-12-03: **14/14 checks passed**
 ([selftest.txt](test-logs/2026-12-03-flat-colours/selftest.txt)): every surface gets a piece, colours apply, empty and wrong values
 give the game's colour back, a hex code works without `#`, the support beams (same game material, not ours) keep their colour,
