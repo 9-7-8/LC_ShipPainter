@@ -154,6 +154,20 @@ with it, `ShipInside` alone without). Pictures: [wainscot and checks inside](tes
 Setting up the ship takes about 110 ms once per lobby with it (11 meshes), 51 ms without. Not tested: buying a window in a game
 (the once-a-second look should pick it up), Wider Ship, 2 Story Ship.
 
+2026-12-03, two copies of the game over LAN on one PC (the Modpack Builder's `lan.py`; the Release package, no test code): the
+host had white walls with a 1600x900 test picture (Huge), pink hearts on the floor, a blue ceiling, a green outside and a red light;
+the client had no settings and no Pictures folder of its own. Both runs: the client logged "Showing the host's paint job", asked for
+the picture by its hash and got it (45 KB after shrinking); the host logged sending it. Run 2: every step passed, 0 differences
+between the two sides ([run 2](test-logs/2026-12-03-automated-2client-lan/run2)). Run 1 had the same paint job and picture lines,
+but two of the runner's own steps failed (the host's dropped scrap not counted as in the ship, and the client seeing the host dead
+for a moment; [run 1](test-logs/2026-12-03-automated-2client-lan/run1)). Ship Painter changes only the meshes that are drawn, never
+colliders or players, and run 2 with nothing changed passed, so this looks like the runner's timing. What the client's ship looked
+like wasn't checked (no pictures in a Release build). Still to do: people playing it (the plan's two-player session).
+
+2026-12-03, with all our other non-fork mods in one profile (Company R&D, Suit Tailor, LazyMoons, Crew Expendable, Pegasus in a
+Jar, Collider Fix, Modpack Harmonizer): the Modpack Builder smoke test (new save, land, die, take off) passed every step, with no
+warnings or errors from Ship Painter ([logs](https://github.com/9-7-8/LC_ModpackHarmonizer/tree/main/test-logs/2026-12-03-smoke-all-our-mods)).
+
 Earlier probes: HDRP decals were tried first and dropped (they also paint the floor and furniture in front of a wall).
 
 ## Building
