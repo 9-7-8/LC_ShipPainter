@@ -50,7 +50,7 @@ namespace ShipPainter
             var sw = Ui.TL("Swatch", parent, left + size + 46, top, 110, 50);
             swatch = Ui.Box(sw, Color.white);
             var lbl = Ui.TL("HexLabel", parent, left + size + 46, top + 60, 110, 20);
-            Ui.Text(lbl, "Hex", 13, TextAlignmentOptions.Left, Ui.TextCol);
+            Ui.Text(lbl, "Hex", 13, TextAlignmentOptions.Left);
             hex = Ui.Input(Ui.TL("Hex", parent, left + size + 46, top + 82, 110, 30), "#RRGGBB", 7, t =>
             {
                 if (quiet) return;

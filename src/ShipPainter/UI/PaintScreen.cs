@@ -48,7 +48,7 @@ namespace ShipPainter
             var buttons = qm.mainButtonsPanel != null ? qm.mainButtonsPanel.transform : null;
             var quit = buttons != null ? buttons.Find("Quit") : null;
             if (quit == null) { Plugin.Log.LogWarning("The pause menu's Quit button wasn't found, so there's no Paint ship button (the settings still work)"); return; }
-            Ui.Font = quit.GetComponentInChildren<TextMeshProUGUI>(true)?.font ?? Ui.Font;
+            Ui.Font = quit.GetComponentInChildren<TextMeshProUGUI>(true)?.font;   // only if the game's 3270 font isn't found
             AddMenuButton(buttons, quit.gameObject);
 
             root = Ui.Rect("ShipPainterScreen", qm.menuContainer.transform, 0, 0, 0, 0);
@@ -57,8 +57,10 @@ namespace ShipPainter
             panel.anchorMin = panel.anchorMax = panel.pivot = new Vector2(0, 0.5f);
             panel.anchoredPosition = new Vector2(30, 0);
             Ui.Box(panel, Ui.Panel);
+            Ui.Border(panel);
 
-            Ui.Text(Ui.TL("Title", panel, 14, 10, W - 28, 34), "Paint the ship", 24, TextAlignmentOptions.Left, Ui.TextCol);
+            Ui.Text(Ui.TL("Title", panel, 14, 10, W - 28, 34), "Paint the ship", 26, TextAlignmentOptions.Left);
+            Ui.Rule(panel, 14, 46, W - 28);
             const float cell = (W - 28 - 8) / 2;
             for (int i = 0; i < RowLabels.Length; i++)
             {
@@ -93,8 +95,8 @@ namespace ShipPainter
             Ui.Button(Ui.TL("Copy", panel, 14, y + 42, 160, 34), "Copy code", Copy, 16);
             Ui.Button(Ui.TL("Paste", panel, 182, y + 42, 160, 34), "Paste code", Paste, 16);
             Ui.Button(Ui.TL("Folder", panel, 14, y + 84, 200, 34), "Pictures folder", OpenFolder, 16);
-            status = Ui.Text(Ui.TL("Status", panel, 14, y + 122, W - 28, 20), "", 13, TextAlignmentOptions.Left, Ui.TextBright);
-            hint = Ui.Text(Ui.TL("Hint", panel, 14, y + 144, W - 28, 48), "", 13, TextAlignmentOptions.TopLeft, Ui.TextCol);
+            status = Ui.Text(Ui.TL("Status", panel, 14, y + 122, W - 28, 20), "", 13, TextAlignmentOptions.Left);
+            hint = Ui.Text(Ui.TL("Hint", panel, 14, y + 144, W - 28, 48), "", 13, TextAlignmentOptions.TopLeft);
             hint.enableWordWrapping = true;
             root.gameObject.SetActive(false);
             Plugin.Log.LogInfo("Paint ship button added to the pause menu");
