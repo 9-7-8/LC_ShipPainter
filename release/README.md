@@ -5,13 +5,13 @@
 [![works with: ShipWindows](https://img.shields.io/badge/works%20with-ShipWindows-d6409f?style=flat-square&labelColor=1d1f24)](https://thunderstore.io/c/lethal-company/p/TestAccount666/ShipWindows/)
 [![works with: Wider Ship](https://img.shields.io/badge/works%20with-Wider%20Ship-d6409f?style=flat-square&labelColor=1d1f24)](https://thunderstore.io/c/lethal-company/p/mborsh/Wider_Ship_Mod/)
 [![works with: 2 Story Ship](https://img.shields.io/badge/works%20with-2%20Story%20Ship-d6409f?style=flat-square&labelColor=1d1f24)](https://thunderstore.io/c/lethal-company/p/MelanieMelicious/MelanieMelicious_2_sToRy_ShIp__works_w_Wider_Ship_Mod/)
-![who needs it: the host, to show everyone](https://img.shields.io/badge/who%20needs%20it-the%20host%2C%20to%20show%20everyone-d6409f?style=flat-square&labelColor=1d1f24)
+![who needs it: everyone who wants to see it](https://img.shields.io/badge/who%20needs%20it-everyone%20who%20wants%20to%20see%20it-d6409f?style=flat-square&labelColor=1d1f24)
 [![licence: GPL-3.0](https://img.shields.io/badge/licence-GPL--3.0-d6409f?style=flat-square&labelColor=1d1f24)](https://github.com/9-7-8/LC_ShipPainter/blob/HEAD/LICENSE)
 
 **Your crew lives in that ship. Make it look like home.** Ship Painter lets you repaint the Lethal Company ship right in the game:
 pink walls with hearts, a wood plank floor, a starry ceiling, wainscot panels, a green hull outside, or **your own picture as
 wallpaper**. Open the pause menu, click **Paint ship**, and every change shows on the ship around you as you drag the colour.
-The host's paint job is what the whole crew sees, pictures included.
+The whole crew sees the same ship, pictures included, and anyone can repaint it.
 
 ![Pink walls with hearts and a wood plank floor](https://raw.githubusercontent.com/9-7-8/LC_ShipPainter/main/docs/screenshots/hearts-planks.jpg)
 
@@ -21,7 +21,7 @@ The host's paint job is what the whole crew sees, pictures included.
 - **Cute or creepy, your call.** Pastel hearts and stars, cosy wood and wainscot, or blood-red walls and dark lights.
 - **Anime wallpaper, posters, memes:** drop any PNG or JPG into a folder and put it on the walls, floor, ceiling or hull.
 - **Live preview.** The menu's dark background goes away while you paint, so the ship itself is the preview.
-- **Everyone sees it.** The host's paint job, pictures and all, is sent to every player who has the mod.
+- **Everyone sees it.** One paint job for the whole lobby, pictures and all: whoever paints last repaints the ship for every player who has the mod.
 - **Light on performance.** The ship is prepared once per lobby (about 50 ms); a colour change only changes a colour.
 
 ## Problems this solves
@@ -70,9 +70,12 @@ ship. Pictures travel as a fingerprint in the code, so your friend sees one only
 
 ## Playing with friends
 
-- **Everyone sees the host's paint job**, including the host's own pictures (sent to each guest once, in small pieces).
-- While you have the painter open you see your own paint job: that's what everyone sees when you host.
-- Rather keep your own colours in other people's lobbies? Switch off `ShowHostsPaintJob` in the config (or in LethalConfig).
+- **Everyone sees the same ship.** A lobby starts with the host's paint job; when anyone closes the painter with changes, their
+  paint job becomes the whole lobby's, pictures included (sent to each player once, in small pieces). The last change wins.
+- While you have the painter open you see your own paint job, and only you. Your saved paint job stays yours: someone else's
+  changes never overwrite your settings.
+- Rather keep your own colours in other people's lobbies? Switch off `ShowHostsPaintJob` in the config (or in LethalConfig): you
+  see your own, and your changes aren't sent.
 - Players without the mod just see the game's ship. If the host doesn't have it, everyone sees their own.
 - **Two people playing together hasn't been tested by people yet** (only by two copies of the game on one PC; see Testing). If you
   try it, please tell us how it went.

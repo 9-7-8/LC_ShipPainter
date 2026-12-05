@@ -6,56 +6,88 @@ using Unity.Netcode;
 
 namespace ShipPainter
 {
-    /// <summary>The host's pictures for its guests. The host's paint job names a picture by its hash; a guest who doesn't have it
-    /// asks the host, once, and the host sends the picture's JPG (already shrunk, a few hundred KB) in small pieces, a few per
-    /// frame, so nothing stalls. The guest checks the hash before showing it. Pictures are kept until the game closes.</summary>
+    /// <summary>The pictures the lobby's paint job uses, for everyone. A paint job names a picture by its hash. A guest who doesn't
+    /// have it asks the host, once; the host sends it if it has it (its own, or one it got), and if it doesn't (a guest's paint job),
+    /// it first asks the guest who painted it, then passes it on. A picture goes as its JPG (already shrunk, a few hundred KB) in
+    /// small pieces, a few per frame, so nothing stalls. Whoever gets it checks the hash before showing it. Pictures are kept until
+    /// the game closes. A guest only ever sends its own pictures, and only to the host.</summary>
     internal static class PictureShare
     {
         const string MWant = "ShipPainter.PicWant", MPic = "ShipPainter.Pic";
         const int Piece = 4000, PiecesPerFrame = 4, Biggest = 3 * 1024 * 1024;
         static NetworkManager NM => NetworkManager.Singleton;
-        static bool IsHost => NM != null && NM.IsServer;
+        static bool IsHost => HostPaint.IsHost;
 
         static readonly HashSet<string> asked = new HashSet<string>();
         static readonly Dictionary<string, (byte[] buf, int got)> coming = new Dictionary<string, (byte[], int)>();
+        /// <summary>On the host: guests waiting for a picture the host is still getting from its painter.</summary>
+        static readonly Dictionary<string, HashSet<ulong>> waiting = new Dictionary<string, HashSet<ulong>>();
 
         internal static void Init()
         {
-            asked.Clear(); coming.Clear();
+            asked.Clear(); coming.Clear(); waiting.Clear();
             var cm = NM?.CustomMessagingManager;
             if (cm == null) return;
             cm.UnregisterNamedMessageHandler(MWant);
             cm.UnregisterNamedMessageHandler(MPic);
             cm.RegisterNamedMessageHandler(MWant, (sender, r) =>
             {
-                if (!IsHost) return;
                 r.ReadValueSafe(out string hash);
-                var e = Pictures.ByHash(hash);
-                if (e?.File == null) return;   // only the host's own pictures
-                var sor = StartOfRound.Instance;
-                if (sor != null) sor.StartCoroutine(Send(sender, e));
+                if (IsHost)
+                {
+                    var e = Pictures.ByHash(hash) ?? Pictures.OwnByHash(hash);
+                    if (e?.Jpg != null) { StartSend(sender, e); return; }
+                    if (!waiting.TryGetValue(hash ?? "", out var who)) waiting[hash ?? ""] = who = new HashSet<ulong>();
+                    who.Add(sender);
+                    Want(hash);   // from the guest who painted it
+                }
+                else if (sender == NetworkManager.ServerClientId)
+                {
+                    var e = Pictures.OwnByHash(hash);   // a guest sends only its own pictures
+                    if (e?.Jpg != null) StartSend(sender, e);
+                }
             });
             cm.RegisterNamedMessageHandler(MPic, (sender, r) =>
             {
-                if (IsHost || sender != NetworkManager.ServerClientId) return;
+                if (IsHost ? sender == NM.LocalClientId : sender != NetworkManager.ServerClientId) return;
                 OnPiece(r);
             });
         }
 
-        /// <summary>A guest asks the host for a picture it doesn't have (once per lobby).</summary>
+        /// <summary>Asks for a picture the lobby's paint job names and this player doesn't have (once per lobby): a guest asks the
+        /// host, the host asks the guest who painted it.</summary>
         internal static void Want(string hash)
         {
-            if (IsHost || NM == null || !NM.IsListening || hash == null || !asked.Add(hash)) return;
+            if (NM == null || hash == null || asked.Contains(hash)) return;
+            if (!IsHost && NM.IsServer) return;   // tests acting as a guest in a one-player lobby
+            ulong from;
+            if (IsHost)
+            {
+                if (!NM.IsListening || HostPaint.Author == NM.LocalClientId || !NM.ConnectedClients.ContainsKey(HostPaint.Author)) return;
+                from = HostPaint.Author;
+            }
+            else
+            {
+                if (!NM.IsConnectedClient) return;
+                from = NetworkManager.ServerClientId;
+            }
+            asked.Add(hash);
             try
             {
                 using (var w = new FastBufferWriter(FastBufferWriter.GetWriteSize(hash) + 16, Allocator.Temp))
                 {
                     w.WriteValueSafe(hash);
-                    NM.CustomMessagingManager.SendNamedMessage(MWant, NetworkManager.ServerClientId, w, NetworkDelivery.ReliableSequenced);
+                    NM.CustomMessagingManager.SendNamedMessage(MWant, from, w, NetworkDelivery.ReliableSequenced);
                 }
-                Plugin.Log.LogInfo("Asked the host for its picture " + hash);
+                Plugin.Log.LogInfo($"Asked {(IsHost ? "player " + from : "the host")} for the picture {hash}");
             }
-            catch (Exception e) { Plugin.Log.LogWarning("Couldn't ask for the host's picture: " + e.Message); }
+            catch (Exception e) { Plugin.Log.LogWarning("Couldn't ask for a picture: " + e.Message); }
+        }
+
+        static void StartSend(ulong to, Pictures.Entry e)
+        {
+            var sor = StartOfRound.Instance;
+            if (sor != null) sor.StartCoroutine(Send(to, e));
         }
 
         static IEnumerator Send(ulong to, Pictures.Entry e)
@@ -64,7 +96,8 @@ namespace ShipPainter
             int n = 0;
             for (int at = 0; at < data.Length; at += Piece)
             {
-                if (NM == null || !NM.IsListening || !NM.ConnectedClients.ContainsKey(to)) yield break;
+                if (NM == null || !NM.IsListening) yield break;
+                if (NM.IsServer && !NM.ConnectedClients.ContainsKey(to)) yield break;   // that guest left
                 try
                 {
                     using (var w = Write(e.Hash, data, at))
@@ -73,7 +106,7 @@ namespace ShipPainter
                 catch (Exception ex) { Plugin.Log.LogWarning("Couldn't send a picture: " + ex.Message); yield break; }
                 if (++n % PiecesPerFrame == 0) yield return null;
             }
-            Plugin.Log.LogInfo($"Sent the picture {e.File} to player {to} ({data.Length / 1024} KB)");
+            Plugin.Log.LogInfo($"Sent the picture {e.File ?? e.Hash} to {(to == NetworkManager.ServerClientId && !NM.IsServer ? "the host" : "player " + to)} ({data.Length / 1024} KB)");
         }
 
         static FastBufferWriter Write(string hash, byte[] data, int at)
@@ -102,8 +135,13 @@ namespace ShipPainter
             if (c.got < total) { coming[hash] = c; return; }
             coming.Remove(hash);
             var e = Pictures.AddReceived(hash, c.buf);
-            if (e == null) { Plugin.Log.LogWarning("The host's picture didn't arrive whole, so it isn't shown"); return; }
-            Plugin.Log.LogInfo($"Got the host's picture ({total / 1024} KB)");
+            if (e == null) { Plugin.Log.LogWarning("A picture didn't arrive whole, so it isn't shown"); return; }
+            Plugin.Log.LogInfo($"Got the picture {hash} ({total / 1024} KB)");
+            if (waiting.TryGetValue(hash, out var who))
+            {
+                waiting.Remove(hash);
+                foreach (var g in who) StartSend(g, e);
+            }
             Painter.ApplyAll();
         }
 

@@ -206,6 +206,8 @@ namespace ShipPainter.Tests
             // as a guest: the host's walls are blue, ours pink
             var host = new PaintJob();
             host.Surfaces[(int)Surface.Walls] = new Color32(0x30, 0x60, 0xFF, 255);
+            HostPaint.PretendGuest = true;
+            HostPaint.LastMine = null;
             HostPaint.PretendReceived(host.ToCode());
             Check("a guest sees the host's paint job", Close(Painter.Shown(Surface.Walls), "#3060FF"), Painter.Shown(Surface.Walls).ToString());
             Check("the host's unpainted parts show the game's own, not the guest's", !Close(Painter.Shown(Surface.Ceiling), "#102030"));
@@ -217,6 +219,25 @@ namespace ShipPainter.Tests
             Check("with Show the host's paint job off, a guest sees their own", Close(Painter.Shown(Surface.Walls), "#FF8CC8"));
             Settings.ShowHosts.Value = true;
             Check("and on again, the host's", Close(Painter.Shown(Surface.Walls), "#3060FF"));
+            Check("opening and closing the painter, or switching Show the lobby's paint job, sends nothing", HostPaint.LastMine == null);
+            PaintScreen.Open();
+            Set(Surface.Floor, "#22AA44");
+            Check("while painting, a guest's changes aren't sent yet", HostPaint.LastMine == null);
+            PaintScreen.Close();
+            Check("closing the painter with changes sends the guest's paint job to the host", HostPaint.LastMine == PaintJob.FromSettings().ToCode());
+            Check("and the guest sees its own paint job as the lobby's straight away", Close(Painter.Shown(Surface.Walls), "#FF8CC8") && Close(Painter.Shown(Surface.Floor), "#22AA44"));
+            HostPaint.PretendReceived(host.ToCode());
+            Check("then the host's (or another guest's) newer paint job replaces it", Close(Painter.Shown(Surface.Walls), "#3060FF") && !Close(Painter.Shown(Surface.Floor), "#22AA44"));
+            HostPaint.LastMine = null;
+            Set(Surface.Ceiling, "#405060");
+            Check("a change made outside the painter is sent too", HostPaint.LastMine == PaintJob.FromSettings().ToCode() && Close(Painter.Shown(Surface.Ceiling), "#405060"));
+            HostPaint.PretendReceived(host.ToCode());
+            Settings.ShowHosts.Value = false;
+            HostPaint.LastMine = null;
+            Set(Surface.Ceiling, "#506070");
+            Check("with Show the lobby's paint job off, a guest's changes aren't sent", HostPaint.LastMine == null);
+            Settings.ShowHosts.Value = true;
+            HostPaint.PretendGuest = false;
             HostPaint.Forget();
             Painter.ApplyAll();
             foreach (var su in Surfaces.All) Set(su, "");
@@ -338,12 +359,14 @@ namespace ShipPainter.Tests
             var jpg = entry.Jpg;
             foreach (var su in Surfaces.All) Settings.PatternOf[su].Value = "";
             Pictures.Forget(hash);
+            HostPaint.PretendGuest = true;
             HostPaint.PretendReceived(code);
             Check("before the picture arrives, the guest's walls have no picture", Painter.PatternShown(Surface.Walls) == null);
             Check("the floor pattern shows straight away", Painter.PatternShown(Surface.Floor) != null);
             var pieces = PictureShare.Loopback(new Pictures.Entry { Hash = hash, Jpg = jpg });
             shown = Painter.PatternShown(Surface.Walls) as Texture2D;
             Check("the picture arrives in pieces and shows", pieces > 1 && shown != null && Pictures.ByHash(hash) != null, $"{pieces} pieces of 4000 bytes, {jpg.Length / 1024} KB");
+            HostPaint.PretendGuest = false;
             HostPaint.Forget();
             Painter.ApplyAll();
 

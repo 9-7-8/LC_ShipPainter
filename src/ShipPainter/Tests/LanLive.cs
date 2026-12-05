@@ -9,13 +9,14 @@ using UnityEngine;
 
 namespace ShipPainter.Tests
 {
-    /// <summary>Debug only, with --sp-lan (on both copies of a Modpack Builder lan.py run): the host's paint job reaching a guest
-    /// that is already in the lobby. The host changes its walls (and later the floor) after the guest joined; the guest checks it gets
-    /// and shows each change. The guest also paints its own walls, as a guest would, and the host notes what it shows.
+    /// <summary>Debug only, with --sp-lan (on both copies of a Modpack Builder lan.py run): one paint job for the whole lobby.
+    /// 1. The guest gets the lobby's paint job on joining. 2. The host paints its walls: the guest sees them. 3. The guest paints its
+    /// walls with a picture only it has: the host sees them, picture included (asked from the guest), and the host's own settings
+    /// stay as they were. 4. The host paints its floor: the guest sees the host's paint job again (walls and floor).
     /// Writes BepInEx/ShipPainter-lan.txt.</summary>
     internal class LanLive : MonoBehaviour
     {
-        const string HostWalls = "#3060FF", HostFloor = "#20C060", GuestWalls = "#FF2020";
+        const string HostWalls = "#3060FF", HostFloor = "#20C060", GuestWalls = "#FF2020", GuestPicture = "sp-lan-guest.png";
         readonly StringBuilder log = new StringBuilder();
         int passed, failed;
 
@@ -39,6 +40,9 @@ namespace ShipPainter.Tests
             ColorUtility.TryParseHtmlString(hex, out var b);
             return Mathf.Abs(a.Value.r - b.r) + Mathf.Abs(a.Value.g - b.g) + Mathf.Abs(a.Value.b - b.b) < 0.02f;
         }
+        static Color? LobbyWalls => HostPaint.Lobby?.Surface(Surface.Walls);
+        static Color? LobbyFloor => HostPaint.Lobby?.Surface(Surface.Floor);
+        static bool LobbyHasPicture => HostPaint.Lobby != null && HostPaint.Lobby.Looks[(int)Surface.Walls].IsPicture;
 
         IEnumerator Start()
         {
@@ -56,29 +60,47 @@ namespace ShipPainter.Tests
             if (NM.ConnectedClientsIds.Count < 2) { Check("a guest joined", false); yield break; }
             yield return new WaitForSecondsRealtime(8f);   // the guest has asked and got the paint job it joined with
             Note($"host: walls were {Settings.Colours[Surface.Walls].Value}; painting them {HostWalls}");
-            Settings.Colours[Surface.Walls].Value = HostWalls;   // as LethalConfig or the painter would: SettingChanged sends it
-            yield return new WaitForSecondsRealtime(6f);
+            Settings.Colours[Surface.Walls].Value = HostWalls;   // as LethalConfig would; the painter sends the same way when it closes
+
+            // the guest paints now
+            for (float t = 0; t < 60 && !(Close(Painter.Shown(Surface.Walls), GuestWalls) && Painter.PatternShown(Surface.Walls) != null); t += 0.5f)
+                yield return new WaitForSecondsRealtime(0.5f);
+            Check("the host sees the guest's walls", Close(Painter.Shown(Surface.Walls), GuestWalls), Hex(Painter.Shown(Surface.Walls)));
+            Check("and the guest's picture on them (sent by the guest)", Painter.PatternShown(Surface.Walls) != null && LobbyHasPicture);
+            Check("the host's own settings stay as they were", Settings.Colours[Surface.Walls].Value == HostWalls && Settings.PatternOf[Surface.Walls].Value == "",
+                Settings.Colours[Surface.Walls].Value + " " + Settings.PatternOf[Surface.Walls].Value);
+            yield return new WaitForSecondsRealtime(3f);
             Note($"host: painting the floor {HostFloor}");
             Settings.Colours[Surface.Floor].Value = HostFloor;
-            yield return new WaitForSecondsRealtime(15f);   // the guest paints its own walls in this window
-            Check("the host still shows its own walls (a guest's paint doesn't change the host's ship)", Close(Painter.Shown(Surface.Walls), HostWalls), Hex(Painter.Shown(Surface.Walls)));
+            Check("the host shows its own paint job again (walls and floor)", Close(Painter.Shown(Surface.Walls), HostWalls) && Close(Painter.Shown(Surface.Floor), HostFloor) && Painter.PatternShown(Surface.Walls) == null);
+            yield return new WaitForSecondsRealtime(10f);
         }
 
         IEnumerator GuestSide()
         {
-            for (float t = 0; t < 30 && HostPaint.Hosts == null; t += 0.5f) yield return new WaitForSecondsRealtime(0.5f);
-            Check("the guest got the host's paint job on joining", HostPaint.Hosts != null);
-            if (HostPaint.Hosts == null) yield break;
-            Note($"guest: host's walls on joining {Hex(HostPaint.Hosts.Surface(Surface.Walls))}");
-            for (float t = 0; t < 60 && !Close(HostPaint.Hosts.Surface(Surface.Walls), HostWalls); t += 0.5f) yield return new WaitForSecondsRealtime(0.5f);
-            Check("the guest got the host's new walls while in the lobby", Close(HostPaint.Hosts.Surface(Surface.Walls), HostWalls), Hex(HostPaint.Hosts.Surface(Surface.Walls)));
+            for (float t = 0; t < 30 && HostPaint.Lobby == null; t += 0.5f) yield return new WaitForSecondsRealtime(0.5f);
+            Check("the guest got the lobby's paint job on joining", HostPaint.Lobby != null);
+            if (HostPaint.Lobby == null) yield break;
+            Note($"guest: lobby's walls on joining {Hex(LobbyWalls)}");
+            for (float t = 0; t < 60 && !Close(LobbyWalls, HostWalls); t += 0.5f) yield return new WaitForSecondsRealtime(0.5f);
+            Check("the guest got the host's new walls", Close(LobbyWalls, HostWalls), Hex(LobbyWalls));
             Check("the guest's ship shows them", Close(Painter.Shown(Surface.Walls), HostWalls), Hex(Painter.Shown(Surface.Walls)));
-            for (float t = 0; t < 30 && !Close(HostPaint.Hosts.Surface(Surface.Floor), HostFloor); t += 0.5f) yield return new WaitForSecondsRealtime(0.5f);
-            Check("the guest got the host's second change (floor)", Close(HostPaint.Hosts.Surface(Surface.Floor), HostFloor) && Close(Painter.Shown(Surface.Floor), HostFloor), Hex(Painter.Shown(Surface.Floor)));
-            Note($"guest: painting its own walls {GuestWalls}");
+
+            // a picture only the guest has
+            var tex = new Texture2D(256, 128, TextureFormat.RGB24, false);
+            for (int y = 0; y < 128; y++) for (int x = 0; x < 256; x++) tex.SetPixel(x, y, ((x / 32 + y / 32) & 1) == 0 ? Color.white : new Color(0.6f, 0.6f, 0.6f));
+            Pictures.MakeFolder();
+            File.WriteAllBytes(Path.Combine(Pictures.Folder, GuestPicture), tex.EncodeToPNG());
+            Destroy(tex);
+            Note($"guest: painting its walls {GuestWalls} with {GuestPicture}");
+            Settings.PatternOf[Surface.Walls].Value = Settings.PicturePrefix + GuestPicture;
             Settings.Colours[Surface.Walls].Value = GuestWalls;
-            yield return new WaitForSecondsRealtime(2f);
-            Check("the guest still shows the host's walls (Show the host's paint job is on)", Close(Painter.Shown(Surface.Walls), HostWalls), Hex(Painter.Shown(Surface.Walls)));
+            Check("the guest shows its own walls straight away", Close(Painter.Shown(Surface.Walls), GuestWalls) && Painter.PatternShown(Surface.Walls) != null, Hex(Painter.Shown(Surface.Walls)));
+
+            for (float t = 0; t < 60 && !Close(LobbyFloor, HostFloor); t += 0.5f) yield return new WaitForSecondsRealtime(0.5f);
+            Check("after the host paints again, the guest sees the host's paint job", Close(LobbyFloor, HostFloor) && Close(Painter.Shown(Surface.Floor), HostFloor)
+                && Close(Painter.Shown(Surface.Walls), HostWalls) && Painter.PatternShown(Surface.Walls) == null, $"walls {Hex(Painter.Shown(Surface.Walls))}, floor {Hex(Painter.Shown(Surface.Floor))}");
+            try { File.Delete(Path.Combine(Pictures.Folder, GuestPicture)); } catch { }
         }
     }
 }

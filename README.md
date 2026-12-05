@@ -1,8 +1,8 @@
 # Ship Painter
 
 **[0.1.0 is a GitHub pre-release](https://github.com/9-7-8/LC_ShipPainter/releases/tag/v0.1.0)** (2026-12-03; not yet played by people, not on Thunderstore). A Lethal Company (v81) mod to paint the ship: its own colour for the inside walls, floor,
-ceiling, outside, lights and parts, and patterns or your own pictures as wallpaper, tinted by the colour. The host's paint job is shown to everyone in the
-lobby. Based on [ShipColors](https://github.com/darmuh/ShipColors) by darmuh (MIT, see [CREDITS.md](CREDITS.md)), without its
+ceiling, outside, lights and parts, and patterns or your own pictures as wallpaper, tinted by the colour. Everyone in the lobby
+sees the same ship: whoever paints last changes it for everyone. Based on [ShipColors](https://github.com/darmuh/ShipColors) by darmuh (MIT, see [CREDITS.md](CREDITS.md)), without its
 OpenLib dependency.
 
 ## What it does (0.1.0)
@@ -18,13 +18,16 @@ a code from the clipboard your paint job.
 then your own pictures) and its **Size** (Huge, Large, Medium, Small: once, twice, 4 or 8 times up a wall's height; Wainscot and
 Crown moulding always fit the wall's height, with the baseboard on the floor). The surface's colour tints it: white parts show the
 full colour, grey parts a darker shade. **Pictures folder** opens `BepInEx/config/ShipPainter/Pictures`: any PNG or JPG put there
-shows up in the list (anime wallpaper, a poster...). Pictures are shrunk to at most 1024 pixels on the longer side. **The host's
-pictures are sent to its guests** (only the ones its paint job uses, only to guests who don't have them). A share code names a
+shows up in the list (anime wallpaper, a poster...). Pictures are shrunk to at most 1024 pixels on the longer side. **Pictures
+are sent to the other players** (only the ones the lobby's paint job uses, only to players who don't have them). A share code names a
 picture by a hash, so a friend pasting your code sees it only if they have the same file.
 
-**The host's paint job for everyone:** in someone else's lobby you see the host's paint job (unless you switch `Lobby /
-ShowHostsPaintJob` off, then you see your own, and only you). While a guest has the painter open they see their own paint job,
-which is what everyone sees when they host. If the host doesn't have Ship Painter, guests see their own.
+**One paint job for the whole lobby** (her call, 2026-12-04: "everyone sees the same thing"): a lobby starts with the host's
+paint job. Whoever changes their paint job (closes the painter with changes, or changes a setting outside it) makes it the lobby's,
+for everyone, host or guest; the last change wins. While a player has the painter open they see their own paint job, and only they
+do. The lobby's paint job is never saved into anyone's own settings: each player keeps theirs, and the host's lobby starts from the
+host's again next time. A guest who switches `Lobby / ShowHostsPaintJob` off sees their own, and only they see it (their changes
+aren't sent). If the host doesn't have Ship Painter, everyone sees their own.
 
 The same colours are settings too (the settings file or LethalConfig (each a hex code like `#FF88CC`; empty keeps the game's own; changes show at once):
 
@@ -34,7 +37,7 @@ The same colours are settings too (the settings file or LethalConfig (each a hex
 | Lights | `Light1` to `Light6`: the six ceiling lights (ShipColors' order) |
 | Parts | `Doors`, `DoorPanel`, `Desk`, `ControlPanel`, `Monitors`, `Terminal`, `Charger`, `Closet`, `Bunkbeds`, `Beams`, `Railings`, `Thrusters` |
 | Patterns | `Walls`, `Floor`, `Ceiling`, `Outside`: a pattern name (`Hearts`) or `picture:FILE.png`; empty: the game's own texture. `WallsSize` etc.: Huge, Large, Medium, Small |
-| Lobby | `ShowHostsPaintJob` (on): show the host's paint job in someone else's lobby |
+| Lobby | `ShowHostsPaintJob` (on): in someone else's lobby, show (and paint) the lobby's paint job |
 
 Only the ship itself is painted, inside and out: not furniture bought from the store, and nothing is hidden (ShipColors' generated
 mode and visibility settings are left out on purpose). Patterns and pictures go on the four big surfaces, not on the parts.
@@ -95,15 +98,18 @@ picture no longer on the ship is freed (the JPG stays).
 **Sharing:** a paint job is a share code: `SP1-` + base64url of version (2), a 32-bit mask of the painted slots (4 surfaces, 6
 lights, then the parts in order; new parts only ever go at the end), then r, g, b per painted slot; then for each of the 4 surfaces the pattern (0 none, a pattern number, 255 a picture), and if
 there is one its size, and for a picture the first 16 bytes of the SHA-256 of its JPG. Later versions add fields after these, so
-older versions still read what they know. Two Netcode
-named messages: `ShipPainter.Ask` (a guest, when the lobby loads, asks the host) and `ShipPainter.Job` (the host's code, to that
-guest, and to every guest each time the host's paint job changes: when the painter closes, or a setting changes outside it).
-The host remembers the code each guest last got and sends a change only to guests whose copy differs (so a guest who joined while
-the host had the painter open still gets the finished job, even if it ended up as it was before). Guests send nothing about their
-own paint job: their changes show only on their own screen, and only with `ShowHostsPaintJob` off or while their painter is open. Pictures: a guest who doesn't have a picture the host's job names sends
-`ShipPainter.PicWant` (its hash) once; the host sends that picture's JPG (only its own pictures) as `ShipPainter.Pic` pieces of
-4000 bytes, 4 per frame (`ReliableFragmentedSequenced`); the guest puts the pieces together (at most 3 MB, only pictures it asked
-for) and shows it only if the hash matches.
+older versions still read what they know. Three Netcode
+named messages (`HostPaint`): the host keeps the lobby's code (its own paint job when the lobby starts) and who painted it.
+`ShipPainter.Ask`: a guest, when the lobby loads, asks the host; `ShipPainter.Job`: the lobby's code, from the host to that guest,
+and to every guest whose copy differs each time the lobby's paint job changes (the host remembers the code each guest last got);
+`ShipPainter.Mine`: a guest's own code, to the host, when that guest changes their paint job (the painter closed with changes, or
+a setting changed outside it; not when only `ShowHostsPaintJob` changes). The host makes it the lobby's and sends it on; the guest
+shows it straight away. The host's own change (the same two ways) also becomes the lobby's. Pictures (`PictureShare`): a player who
+doesn't have a picture the lobby's job names sends `ShipPainter.PicWant` (its hash) once: a guest to the host; the host to the guest
+who painted it. The host answers with any picture it has (its own or one it got); if it doesn't have it yet it asks the painter
+first and passes it on when it arrives. A guest answers only the host, and only with its own pictures. The JPG goes as
+`ShipPainter.Pic` pieces of 4000 bytes, 4 per frame (`ReliableFragmentedSequenced`); the receiver puts the pieces together (at most
+3 MB, only pictures it asked for) and shows it only if the hash matches.
 
 ### Game methods it patches
 | Method | Patch | Why |
