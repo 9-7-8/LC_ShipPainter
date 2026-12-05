@@ -1,0 +1,6 @@
+DONE
+1 passed, 0 failed
+host: waiting for a guest
+host: walls were #AA55AA; painting them #3060FF
+host: painting the floor #20C060
+PASS the host still shows its own walls (a guest's paint doesn't change the host's ship) (#3060FF)

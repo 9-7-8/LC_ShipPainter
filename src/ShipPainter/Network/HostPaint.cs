@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Unity.Collections;
 using Unity.Netcode;
 
@@ -12,7 +13,9 @@ namespace ShipPainter
         const string MAsk = "ShipPainter.Ask", MJob = "ShipPainter.Job";
         static NetworkManager NM => NetworkManager.Singleton;
         static bool IsHost => NM != null && NM.IsServer;
-        static string lastSent;
+        /// <summary>The code each guest last got from this host, so a change goes to everyone whose copy is out of date (a guest
+        /// who joined while the host had the painter open got the unfinished job, even if the host then put it back as it was).</summary>
+        static readonly Dictionary<ulong, string> sentTo = new Dictionary<ulong, string>();
 
         /// <summary>The host's paint job, on a guest (null on the host, before it arrives, or if the host has no Ship Painter).</summary>
         internal static PaintJob Hosts { get; private set; }
@@ -26,12 +29,12 @@ namespace ShipPainter
         /// <summary>A new lobby (StartOfRound.Start): hook up the messages; a guest asks for the host's paint job.</summary>
         internal static void Init()
         {
-            Hosts = null; lastSent = null;
+            Hosts = null; sentTo.Clear();
             var cm = NM?.CustomMessagingManager;
             if (cm == null) return;
             cm.UnregisterNamedMessageHandler(MAsk);
             cm.UnregisterNamedMessageHandler(MJob);
-            cm.RegisterNamedMessageHandler(MAsk, (sender, r) => { if (IsHost) Send(sender, PaintJob.FromSettings().ToCode()); });
+            cm.RegisterNamedMessageHandler(MAsk, (sender, r) => { if (IsHost) SendJob(sender, PaintJob.FromSettings().ToCode()); });
             cm.RegisterNamedMessageHandler(MJob, (sender, r) =>
             {
                 if (IsHost || sender != NetworkManager.ServerClientId) return;
@@ -50,16 +53,17 @@ namespace ShipPainter
             Painter.ApplyAll();
         }
 
-        /// <summary>The host's paint job changed: send it to everyone (only if it really changed).</summary>
+        /// <summary>The host's paint job changed: send it to every guest whose copy is different. A guest who hasn't asked yet
+        /// (still loading) gets it when it asks.</summary>
         internal static void HostChanged()
         {
             if (!IsHost || !NM.IsListening) return;
             var code = PaintJob.FromSettings().ToCode();
-            if (code == lastSent) return;
-            lastSent = code;
             foreach (var c in NM.ConnectedClientsIds)
-                if (c != NM.LocalClientId) Send(c, code);
+                if (c != NM.LocalClientId && sentTo.TryGetValue(c, out var had) && had != code) SendJob(c, code);
         }
+
+        static void SendJob(ulong to, string code) { sentTo[to] = code; Send(to, code); }
 
         static void Send(ulong to, string payload)
         {
