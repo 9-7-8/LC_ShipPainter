@@ -50,12 +50,13 @@ namespace ShipPainter
                 SizeOf[s] = c.Bind("Patterns", s + "Size", "Large", new ConfigDescription($"How big the pattern or picture on the {name} is: Huge fills a wall's height once, Large twice, Medium 4 times, Small 8 times. (Wainscot and Crown moulding always fit a wall's height.)", new AcceptableValueList<string>(SizeNames)));
                 Live.Add("Patterns/" + s); Live.Add("Patterns/" + s + "Size");
             }
-            ShowHosts = c.Bind("Lobby", "ShowHostsPaintJob", true, "In someone else's lobby, show the host's paint job (everyone then sees the same ship). Off: you see your own colours there, and only you see them.");
+            ShowHosts = c.Bind("Lobby", "ShowHostsPaintJob", true, "In someone else's lobby, show the lobby's paint job: everyone with Ship Painter sees the same ship, and whoever paints last changes it for everyone. Off: you see your own colours there, only you see them, and your changes aren't sent.");
             Live.Add("Lobby/ShowHostsPaintJob");
-            c.SettingChanged += (_, __) =>
+            c.SettingChanged += (_, e) =>
             {
+                // a paint change made outside the painter becomes the lobby's; the painter sends once, when it closes with changes
+                if (!PaintScreen.IsOpen && e?.ChangedSetting != ShowHosts) HostPaint.Changed();
                 Painter.ApplyAll();
-                if (!PaintScreen.IsOpen) HostPaint.HostChanged();   // the painter sends once, when it closes
             };
         }
 

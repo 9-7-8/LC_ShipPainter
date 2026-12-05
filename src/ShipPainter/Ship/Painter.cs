@@ -137,10 +137,10 @@ namespace ShipPainter
             shipNow = null;
         }
 
-        /// <summary>Which paint job the ship shows: the host's (on a guest who hasn't switched that off), except while this player
+        /// <summary>Which paint job the ship shows: the lobby's (everyone's; a guest can switch that off), except while this player
         /// has the painter open, when they see their own.</summary>
-        internal static PaintJob Active() => ShowingHosts ? HostPaint.Hosts : PaintJob.FromSettings();
-        internal static bool ShowingHosts => HostPaint.Hosts != null && Settings.ShowHosts.Value && !PaintScreen.IsOpen;
+        internal static PaintJob Active() => ShowingLobby ? HostPaint.Lobby : PaintJob.FromSettings();
+        internal static bool ShowingLobby => HostPaint.Lobby != null && !PaintScreen.IsOpen && (HostPaint.IsHost || Settings.ShowHosts.Value);
 
         /// <summary>The colour a surface shows now (the game's own if it isn't painted, or grey if the ship isn't loaded).</summary>
         internal static Color Shown(Surface s)
@@ -184,7 +184,7 @@ namespace ShipPainter
                 {
                     var e = Pictures.ByHash(look.Hash);
                     if (e != null) { tex = e.Texture; aspect = e.Aspect; inUse.Add(e.Hash); }
-                    else if (ShowingHosts) PictureShare.Want(look.Hash);   // shown when it arrives
+                    else if (ShowingLobby) PictureShare.Want(look.Hash);   // shown when it arrives
                 }
                 else if (look.Kind != 0)
                 {

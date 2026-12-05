@@ -32,6 +32,8 @@ namespace ShipPainter
         static int row, light;    // light: 0 = all six, 1..6 = one
         static float bgAlpha = -1;
         static bool saveWas;
+        /// <summary>This player's paint job when the painter opened: closing sends it to the lobby only if it changed.</summary>
+        static string codeAtOpen;
         static bool quiet;
         static TextMeshProUGUI hint, status;
 
@@ -127,9 +129,10 @@ namespace ShipPainter
             var h = ((RectTransform)root.transform).rect.height;
             panel.localScale = Vector3.one * (h > 1 ? Mathf.Min(1.4f, h * 0.9f / H) : 1f);
             root.gameObject.SetActive(true);
-            Painter.ApplyAll();   // a guest sees their own paint job while painting
-            hint.text = HostPaint.Hosts != null && Settings.ShowHosts.Value
-                ? "This lobby shows the host's paint job. While this is open you see your own, and only you; it's what everyone sees when you host."
+            codeAtOpen = PaintJob.FromSettings().ToCode();
+            Painter.ApplyAll();   // everyone sees their own paint job while painting
+            hint.text = HostPaint.Lobby != null && (HostPaint.IsHost || Settings.ShowHosts.Value)
+                ? "While this is open you see your own paint job, and only you. When you close it with changes, your paint job is what everyone in the lobby sees."
                 : "Look at what you want to paint before opening this. Changes show on the ship straight away.";
             status.text = "";
             Select(row);
@@ -149,8 +152,8 @@ namespace ShipPainter
             if (menu != null && menu.BGPanelTransparency != null && bgAlpha >= 0) menu.BGPanelTransparency.alpha = bgAlpha;
             Settings.File.SaveOnConfigSet = saveWas;
             try { Settings.File.Save(); } catch (Exception e) { Plugin.Log.LogWarning("Couldn't save the paint job: " + e.Message); }
-            Painter.ApplyAll();          // back to the host's on a guest
-            HostPaint.HostChanged();     // the host sends the new paint job to everyone
+            if (PaintJob.FromSettings().ToCode() != codeAtOpen) HostPaint.Changed();   // changed: it becomes the lobby's, for everyone
+            Painter.ApplyAll();          // back to the lobby's
         }
 
         internal static void Select(int r)
