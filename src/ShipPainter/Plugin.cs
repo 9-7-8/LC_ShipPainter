@@ -21,6 +21,7 @@ namespace ShipPainter
             new Harmony(Guid).PatchAll(typeof(Plugin).Assembly);
 #if DEBUG
             Tests.Probe.StartIfAsked(this);
+            Tests.LanLive.StartIfAsked();
 #endif
             Log.LogInfo($"{Name} {Version} loaded");
         }

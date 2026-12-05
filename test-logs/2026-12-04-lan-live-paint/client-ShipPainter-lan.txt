@@ -1,0 +1,9 @@
+DONE
+5 passed, 0 failed
+PASS the guest got the host's paint job on joining
+guest: host's walls on joining #AA55AA
+PASS the guest got the host's new walls while in the lobby (#3060FF)
+PASS the guest's ship shows them (#3060FF)
+PASS the guest got the host's second change (floor) (#20C060)
+guest: painting its own walls #FF2020
+PASS the guest still shows the host's walls (Show the host's paint job is on) (#3060FF)

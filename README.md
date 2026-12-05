@@ -97,8 +97,10 @@ lights, then the parts in order; new parts only ever go at the end), then r, g, 
 there is one its size, and for a picture the first 16 bytes of the SHA-256 of its JPG. Later versions add fields after these, so
 older versions still read what they know. Two Netcode
 named messages: `ShipPainter.Ask` (a guest, when the lobby loads, asks the host) and `ShipPainter.Job` (the host's code, to that
-guest, and to everyone each time the host's paint job changes: when the painter closes, or a setting changes outside it).
-Nothing is sent if the code hasn't changed. Pictures: a guest who doesn't have a picture the host's job names sends
+guest, and to every guest each time the host's paint job changes: when the painter closes, or a setting changes outside it).
+The host remembers the code each guest last got and sends a change only to guests whose copy differs (so a guest who joined while
+the host had the painter open still gets the finished job, even if it ended up as it was before). Guests send nothing about their
+own paint job: their changes show only on their own screen, and only with `ShowHostsPaintJob` off or while their painter is open. Pictures: a guest who doesn't have a picture the host's job names sends
 `ShipPainter.PicWant` (its hash) once; the host sends that picture's JPG (only its own pictures) as `ShipPainter.Pic` pieces of
 4000 bytes, 4 per frame (`ReliableFragmentedSequenced`); the guest puts the pieces together (at most 3 MB, only pictures it asked
 for) and shows it only if the hash matches.
@@ -187,6 +189,13 @@ but two of the runner's own steps failed (the host's dropped scrap not counted a
 for a moment; [run 1](test-logs/2026-12-03-automated-2client-lan/run1)). Ship Painter changes only the meshes that are drawn, never
 colliders or players, and run 2 with nothing changed passed, so this looks like the runner's timing. What the client's ship looked
 like wasn't checked (no pictures in a Release build). Still to do: people playing it (the plan's two-player session).
+
+2026-12-04, two copies over LAN again, Debug build with `--sp-lan` (`Tests/LanLive.cs`): changes made while the guest is already
+in the lobby. The host started with purple walls; the guest got them on joining. Then the host changed its walls to blue and, 6 s
+later, its floor to green (as LethalConfig would; the painter sends the same way when it closes): the guest got and showed both.
+The guest then painted its own walls red: the guest still showed the host's walls (Show the host's paint job on) and the host's
+ship didn't change, as designed. Host 1/1, guest 5/5 passed, the rest of the run 0 differences
+([logs](test-logs/2026-12-04-lan-live-paint)).
 
 2026-12-03, with all our other non-fork mods in one profile (Company R&D, Suit Tailor, LazyMoons, Crew Expendable, Pegasus in a
 Jar, Collider Fix, Modpack Harmonizer): the Modpack Builder smoke test (new save, land, die, take off) passed every step, with no

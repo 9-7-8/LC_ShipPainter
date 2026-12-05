@@ -1,5 +1,8 @@
 # Changelog
 
+## Next (not released yet)
+- A guest who joined while the host had the painter open now always gets the host's finished paint job.
+
 ## 0.1.0 (2026-12-03, GitHub pre-release)
 - Paint the ship from the pause menu (Paint ship): inside walls, floor, ceiling, outside, the six ceiling lights, and the ship's
   parts (doors, door buttons, desk, control panel, monitors, terminal, charger, storage closet, bunk beds, beams, railings,
