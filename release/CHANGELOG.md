@@ -2,7 +2,9 @@
 
 ## Next (not released yet)
 - One paint job for the whole lobby: anyone, host or guest, can repaint the ship for everyone (the last change wins), pictures
-  included. A guest's pictures go to the host and on to the others. Nobody's own settings are overwritten.
+  included. A guest's pictures go to the host and on to the others.
+- The painter opens on what the lobby shows now, so a small change only changes that one thing. Painting makes that look your own
+  (pictures someone else sent are kept in your Pictures folder); closing without painting keeps your own settings.
 - A guest who joined while the host had the painter open now always gets the host's finished paint job.
 
 ## 0.1.0 (2026-12-03, GitHub pre-release)

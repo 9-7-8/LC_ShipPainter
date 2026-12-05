@@ -24,9 +24,11 @@ picture by a hash, so a friend pasting your code sees it only if they have the s
 
 **One paint job for the whole lobby** (her call, 2026-12-04: "everyone sees the same thing"): a lobby starts with the host's
 paint job. Whoever changes their paint job (closes the painter with changes, or changes a setting outside it) makes it the lobby's,
-for everyone, host or guest; the last change wins. While a player has the painter open they see their own paint job, and only they
-do. The lobby's paint job is never saved into anyone's own settings: each player keeps theirs, and the host's lobby starts from the
-host's again next time. A guest who switches `Lobby / ShowHostsPaintJob` off sees their own, and only they see it (their changes
+for everyone, host or guest; the last change wins. The painter opens on what the lobby shows now (her pick, 2026-12-04), so a small
+change only changes that one thing; while it is open only that player sees their edits. Painting from the lobby's look makes it that
+player's own paint job (a picture someone else sent is kept in their Pictures folder as `lobby-HASH.jpg`, byte for byte, so its hash
+stays the same); closing the painter without painting puts their own settings back. Otherwise the lobby's paint job is never saved
+into anyone's settings, and the host's lobby starts from the host's own again next time. A guest who switches `Lobby / ShowHostsPaintJob` off sees their own, and only they see it (their changes
 aren't sent). If the host doesn't have Ship Painter, everyone sees their own.
 
 The same colours are settings too (the settings file or LethalConfig (each a hex code like `#FF88CC`; empty keeps the game's own; changes show at once):

@@ -34,6 +34,8 @@ namespace ShipPainter
         static bool saveWas;
         /// <summary>This player's paint job when the painter opened: closing sends it to the lobby only if it changed.</summary>
         static string codeAtOpen;
+        /// <summary>This player's own settings when the painter opened on the lobby's look: put back if they close it without painting.</summary>
+        static Dictionary<ConfigEntryBase, string> ownAtOpen;
         static bool quiet;
         static TextMeshProUGUI hint, status;
 
@@ -129,10 +131,18 @@ namespace ShipPainter
             var h = ((RectTransform)root.transform).rect.height;
             panel.localScale = Vector3.one * (h > 1 ? Mathf.Min(1.4f, h * 0.9f / H) : 1f);
             root.gameObject.SetActive(true);
+            // her pick (2026-12-04): the painter starts from what the lobby shows now (it becomes this player's own if they paint)
+            ownAtOpen = null;
+            bool lobby = HostPaint.Lobby != null && (HostPaint.IsHost || Settings.ShowHosts.Value);
+            if (lobby && HostPaint.LobbyCode != PaintJob.FromSettings().ToCode())
+            {
+                ownAtOpen = Settings.File.Where(kv => kv.Value != Settings.ShowHosts).ToDictionary(kv => kv.Value, kv => kv.Value.GetSerializedValue());
+                HostPaint.Lobby.ToSettings();
+            }
             codeAtOpen = PaintJob.FromSettings().ToCode();
-            Painter.ApplyAll();   // everyone sees their own paint job while painting
-            hint.text = HostPaint.Lobby != null && (HostPaint.IsHost || Settings.ShowHosts.Value)
-                ? "While this is open you see your own paint job, and only you. When you close it with changes, your paint job is what everyone in the lobby sees."
+            Painter.ApplyAll();   // the painter's own paint job (the lobby's look, as it opened) shows while painting
+            hint.text = lobby
+                ? "This starts from what the lobby shows now. When you close it with changes, this is what everyone in the lobby sees."
                 : "Look at what you want to paint before opening this. Changes show on the ship straight away.";
             status.text = "";
             Select(row);
@@ -148,11 +158,15 @@ namespace ShipPainter
         internal static void Close()
         {
             if (!IsOpen) return;
+            bool painted = PaintJob.FromSettings().ToCode() != codeAtOpen;
+            if (!painted && ownAtOpen != null)   // looked but didn't paint: their own paint job stays as it was
+                foreach (var kv in ownAtOpen) kv.Key.SetSerializedValue(kv.Value);
+            ownAtOpen = null;
             root.gameObject.SetActive(false);
             if (menu != null && menu.BGPanelTransparency != null && bgAlpha >= 0) menu.BGPanelTransparency.alpha = bgAlpha;
             Settings.File.SaveOnConfigSet = saveWas;
             try { Settings.File.Save(); } catch (Exception e) { Plugin.Log.LogWarning("Couldn't save the paint job: " + e.Message); }
-            if (PaintJob.FromSettings().ToCode() != codeAtOpen) HostPaint.Changed();   // changed: it becomes the lobby's, for everyone
+            if (painted) HostPaint.Changed();   // changed: it becomes the lobby's, for everyone
             Painter.ApplyAll();          // back to the lobby's
         }
 

@@ -78,7 +78,7 @@ namespace ShipPainter
                 string v = "";
                 if (l.IsPicture)
                 {
-                    var own = Pictures.OwnByHash(l.Hash);
+                    var own = Pictures.OwnByHash(l.Hash) ?? Pictures.Keep(Pictures.ByHash(l.Hash));   // one that was sent: kept in the folder
                     if (own != null) v = Settings.PicturePrefix + own.File; else missing++;
                 }
                 else if (l.Kind != 0) v = l.Pattern.ToString();

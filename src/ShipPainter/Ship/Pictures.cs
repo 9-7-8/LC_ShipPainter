@@ -75,7 +75,7 @@ namespace ShipPainter
             try { fi = new FileInfo(path); if (!fi.Exists) return null; } catch { return null; }
             if (byFile.TryGetValue(file, out var c) && c.when == fi.LastWriteTimeUtc && c.size == fi.Length) return c.e;
             byte[] jpg;
-            try { jpg = Shrink(File.ReadAllBytes(path)); }
+            try { var bytes = File.ReadAllBytes(path); jpg = IsKept(Path.GetFileName(path), bytes) ? bytes : Shrink(bytes); }
             catch (Exception ex) { Plugin.Log.LogWarning($"Couldn't read the picture {file}: {ex.Message}"); jpg = null; }
             if (jpg == null) { byFile[file] = (fi.LastWriteTimeUtc, fi.Length, null); return null; }
             var e = Add(jpg);
@@ -93,7 +93,30 @@ namespace ShipPainter
             return null;
         }
 
-        /// <summary>A picture the host sent: kept only if it really is that picture.</summary>
+        const string KeptPrefix = "lobby-";
+
+        /// <summary>A picture someone else sent, saved in this player's Pictures folder (the painter opened on the lobby's look, which
+        /// uses it), byte for byte as "lobby-HASH.jpg" so it keeps its hash. Null if it can't be saved.</summary>
+        internal static Entry Keep(Entry e)
+        {
+            if (e?.File != null) return e;
+            if (e?.Jpg == null) return null;
+            var name = KeptPrefix + e.Hash + ".jpg";
+            var path = Path.Combine(Folder, name);
+            try { MakeFolder(); File.WriteAllBytes(path, e.Jpg); }
+            catch (Exception ex) { Plugin.Log.LogWarning($"Couldn't keep the lobby's picture {name}: {ex.Message}"); return null; }
+            e.File = name;
+            var fi = new FileInfo(path);
+            byFile[name] = (fi.LastWriteTimeUtc, fi.Length, e);
+            Plugin.Log.LogInfo($"Kept the lobby's picture as {name} in your Pictures folder");
+            return e;
+        }
+
+        /// <summary>A kept picture is used as it is (shrinking it again would change its hash).</summary>
+        static bool IsKept(string name, byte[] bytes) => name.StartsWith(KeptPrefix, StringComparison.OrdinalIgnoreCase)
+            && name.Length >= KeptPrefix.Length + 32 && HashOf(bytes) == name.Substring(KeptPrefix.Length, 32).ToLowerInvariant();
+
+        /// <summary>A picture someone sent: kept only if it really is that picture.</summary>
         internal static Entry AddReceived(string hash, byte[] jpg)
         {
             if (HashOf(jpg) != hash) return null;
