@@ -1,0 +1,9 @@
+DONE
+4 passed, 0 failed
+host: waiting for a guest
+host: walls were #AA55AA; painting them #3060FF
+PASS the host sees the guest's walls (#FF2020)
+PASS and the guest's picture on them (sent by the guest)
+PASS the host's own settings stay as they were (#3060FF )
+host: painting the floor #20C060
+PASS the host shows its own paint job again (walls and floor)
