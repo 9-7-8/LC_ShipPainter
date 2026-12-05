@@ -119,6 +119,8 @@ pictures of its own, got the host's paint job and picture. **Not yet played by p
 | 2026-12-03 | 0.1.0 (before release) | v81 | 1 | Same, then LethalConfig alone | Self-test: everything, with the new check | 66 of 66 passed both times |
 | 2026-12-03 | 0.1.0 (before release) | v81 | 1 | LethalConfig; Wider Ship 1.4.3, then 2 Story Ship 2.2.17, then both | Self-test: everything | 65 passed, but nothing showed on their ships (fixed); then 66 of 66 with each and with both |
 | 2026-12-03 | 0.1.0 (before release) | v81 | 2 (two copies on one PC, LAN) | LethalConfig | The host's paint job and picture reach a guest who has neither | Received both times; one run had two of the test runner's own steps fail (scrap drop, a moment's death), the other passed every step |
+| 2026-12-04 | next (not released) | v81 | 1 | none | Self-test: one paint job for the whole lobby, a guest's changes sent | 73 of 73 passed |
+| 2026-12-04 | next (not released) | v81 | 2 (two copies on one PC, LAN) | none | Host paints, guest sees it; guest paints (with its own picture), host sees it; host paints again, guest sees the host's | 9 of 9 passed, 0 differences |
 | 2026-12-03 | 0.1.0 (before release) | v81 | 1 | All our other mods (Company R&D, Suit Tailor, LazyMoons, Crew Expendable, Pegasus in a Jar, Collider Fix, Modpack Harmonizer) | Start, new save, land, die, take off | Every step passed, no errors from Ship Painter |
 
 </details>

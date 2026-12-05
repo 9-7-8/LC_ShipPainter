@@ -203,6 +203,16 @@ The guest then painted its own walls red: the guest still showed the host's wall
 ship didn't change, as designed. Host 1/1, guest 5/5 passed, the rest of the run 0 differences
 ([logs](test-logs/2026-12-04-lan-live-paint)).
 
+2026-12-04, one paint job for the whole lobby (after her answer). Self-test **73/73** ([selftest.txt](test-logs/2026-12-04-one-lobby-paint-job/selftest.txt)),
+new guest checks: opening and closing the painter, or switching `ShowHostsPaintJob`, sends nothing; changes aren't sent while the
+painter is open; closing it with changes sends the guest's paint job and shows it at once; a newer one from the host replaces it;
+a change made outside the painter is sent; with `ShowHostsPaintJob` off nothing is sent. Then two copies over LAN (`--sp-lan`):
+the guest got the lobby's paint job on joining; the host painted its walls blue and the guest saw them; the guest painted its
+walls red with a picture only it had: the host saw both (it asked the guest for the picture, 1 KB) and its own settings stayed as
+they were; the host then painted its floor and the guest saw the host's paint job again (blue walls, green floor, no picture).
+Host 4/4, guest 5/5, the rest of the run 0 differences ([logs](test-logs/2026-12-04-one-lobby-paint-job/lan)). Not tried: three
+players (a guest's paint job and picture passed on to a second guest, or a late joiner after a guest painted).
+
 2026-12-03, with all our other non-fork mods in one profile (Company R&D, Suit Tailor, LazyMoons, Crew Expendable, Pegasus in a
 Jar, Collider Fix, Modpack Harmonizer): the Modpack Builder smoke test (new save, land, die, take off) passed every step, with no
 warnings or errors from Ship Painter ([logs](https://github.com/9-7-8/LC_ModpackHarmonizer/tree/main/test-logs/2026-12-03-smoke-all-our-mods)).
