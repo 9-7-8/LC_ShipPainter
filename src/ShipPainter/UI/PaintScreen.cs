@@ -288,6 +288,7 @@ namespace ShipPainter
                 var v = Settings.PatternOf[s].Value;
                 patternName.Label.text = PatternLabel(v);
                 patternSize.Label.text = string.IsNullOrWhiteSpace(v) ? "" : "Size: " + Settings.SizeNames[Settings.SizeIndex(Settings.SizeOf[s].Value)];
+                patternSize.Button.gameObject.SetActive(!string.IsNullOrWhiteSpace(v));   // no pattern: no size (and no empty frame)
             }
         }
     }
