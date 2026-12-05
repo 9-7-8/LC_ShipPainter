@@ -158,6 +158,15 @@ namespace ShipPainter.Tests
             PaintScreen.Select(0);
             yield return null;
             yield return Screen("4-painter");
+            // the style book (lethal-company/STYLEBOOK.md): the game's terminal font in capitals, the one orange
+            var term = UnityEngine.Object.FindObjectOfType<Terminal>()?.screenText?.textComponent?.font;
+            var texts = GameObject.Find("ShipPainterScreen")?.GetComponentsInChildren<TMPro.TextMeshProUGUI>(true) ?? new TMPro.TextMeshProUGUI[0];
+            Check("the painter's text uses the terminal's font", term != null && texts.Length > 0 && texts.All(t => t.font == term),
+                string.Join(", ", texts.Where(t => t.font != term).Select(t => t.font?.name).Distinct()) + " / terminal: " + term?.name);
+            Check("the painter's text is in capitals with no bold or italics", texts.All(t => t.fontStyle == TMPro.FontStyles.UpperCase));
+            var swatchLabels = texts.Where(t => t.transform.parent.name == "Swatch").ToList();
+            var odd = texts.Except(swatchLabels).Where(t => t.color != Ui.Orange && t.color != Ui.Disabled && t.color != Color.black).ToList();
+            Check("the painter's text is the orange (black on the selected row)", odd.Count == 0, string.Join(", ", odd.Select(t => t.text + " " + t.color)));
             var back = GameObject.Find("ShipPainterScreen/Panel/Back") ?? FindIn(qm.menuContainer.transform, "Back");
             back?.GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
             yield return null;
