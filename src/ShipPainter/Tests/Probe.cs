@@ -212,8 +212,10 @@ namespace ShipPainter.Tests
             Check("a guest sees the host's paint job", Close(Painter.Shown(Surface.Walls), "#3060FF"), Painter.Shown(Surface.Walls).ToString());
             Check("the host's unpainted parts show the game's own, not the guest's", !Close(Painter.Shown(Surface.Ceiling), "#102030"));
             PaintScreen.Open();
-            Check("while painting, a guest sees their own", Close(Painter.Shown(Surface.Walls), "#FF8CC8"));
+            Check("the painter opens on the lobby's look", Settings.Colours[Surface.Walls].Value.Equals("#3060FF", StringComparison.OrdinalIgnoreCase)
+                && Close(Painter.Shown(Surface.Walls), "#3060FF"), Settings.Colours[Surface.Walls].Value);
             PaintScreen.Close();
+            Check("closing it without painting puts the guest's own settings back", Settings.Colours[Surface.Walls].Value == "#FF8CC8", Settings.Colours[Surface.Walls].Value);
             Check("after painting, the guest sees the host's again", Close(Painter.Shown(Surface.Walls), "#3060FF"));
             Settings.ShowHosts.Value = false;
             Check("with Show the host's paint job off, a guest sees their own", Close(Painter.Shown(Surface.Walls), "#FF8CC8"));
@@ -225,7 +227,8 @@ namespace ShipPainter.Tests
             Check("while painting, a guest's changes aren't sent yet", HostPaint.LastMine == null);
             PaintScreen.Close();
             Check("closing the painter with changes sends the guest's paint job to the host", HostPaint.LastMine == PaintJob.FromSettings().ToCode());
-            Check("and the guest sees its own paint job as the lobby's straight away", Close(Painter.Shown(Surface.Walls), "#FF8CC8") && Close(Painter.Shown(Surface.Floor), "#22AA44"));
+            Check("and the guest sees it as the lobby's straight away: the lobby's walls with its new floor", Close(Painter.Shown(Surface.Walls), "#3060FF") && Close(Painter.Shown(Surface.Floor), "#22AA44"));
+            Check("having painted, the lobby's look is now the guest's own", Settings.Colours[Surface.Walls].Value.Equals("#3060FF", StringComparison.OrdinalIgnoreCase) && Settings.Colours[Surface.Floor].Value == "#22AA44");
             HostPaint.PretendReceived(host.ToCode());
             Check("then the host's (or another guest's) newer paint job replaces it", Close(Painter.Shown(Surface.Walls), "#3060FF") && !Close(Painter.Shown(Surface.Floor), "#22AA44"));
             HostPaint.LastMine = null;

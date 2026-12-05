@@ -72,8 +72,8 @@ ship. Pictures travel as a fingerprint in the code, so your friend sees one only
 
 - **Everyone sees the same ship.** A lobby starts with the host's paint job; when anyone closes the painter with changes, their
   paint job becomes the whole lobby's, pictures included (sent to each player once, in small pieces). The last change wins.
-- While you have the painter open you see your own paint job, and only you. Your saved paint job stays yours: someone else's
-  changes never overwrite your settings.
+- The painter opens on what the lobby shows now, so you change just the thing you want; only you see your edits until you
+  close it. If you paint, that look becomes your own saved paint job; if you only look, your own stays as it was.
 - Rather keep your own colours in other people's lobbies? Switch off `ShowHostsPaintJob` in the config (or in LethalConfig): you
   see your own, and your changes aren't sent.
 - Players without the mod just see the game's ship. If the host doesn't have it, everyone sees their own.

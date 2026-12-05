@@ -12,7 +12,9 @@ namespace ShipPainter.Tests
     /// <summary>Debug only, with --sp-lan (on both copies of a Modpack Builder lan.py run): one paint job for the whole lobby.
     /// 1. The guest gets the lobby's paint job on joining. 2. The host paints its walls: the guest sees them. 3. The guest paints its
     /// walls with a picture only it has: the host sees them, picture included (asked from the guest), and the host's own settings
-    /// stay as they were. 4. The host paints its floor: the guest sees the host's paint job again (walls and floor).
+    /// stay as they were. 4. The host opens the painter: it starts from the lobby's look (the guest's picture kept in the host's
+    /// folder); closed without painting, the host's own settings come back. 5. The host opens it again and paints the floor: everyone
+    /// sees the guest's walls and picture with the host's floor.
     /// Writes BepInEx/ShipPainter-lan.txt.</summary>
     internal class LanLive : MonoBehaviour
     {
@@ -70,9 +72,31 @@ namespace ShipPainter.Tests
             Check("the host's own settings stay as they were", Settings.Colours[Surface.Walls].Value == HostWalls && Settings.PatternOf[Surface.Walls].Value == "",
                 Settings.Colours[Surface.Walls].Value + " " + Settings.PatternOf[Surface.Walls].Value);
             yield return new WaitForSecondsRealtime(3f);
-            Note($"host: painting the floor {HostFloor}");
+
+            var qm = StartOfRound.Instance.localPlayerController.quickMenuManager;
+            Note("host: opening the painter, then closing it without painting");
+            qm.OpenQuickMenu();
+            PaintScreen.Open();
+            var pattern = Settings.PatternOf[Surface.Walls].Value;
+            Check("the painter opens on the lobby's look (the guest's walls and picture)", PaintScreen.IsOpen && Close(Settings.Parse(Settings.Colours[Surface.Walls].Value), GuestWalls)
+                && pattern.StartsWith(Settings.PicturePrefix + "lobby-") && File.Exists(Path.Combine(Pictures.Folder, pattern.Substring(Settings.PicturePrefix.Length))), Settings.Colours[Surface.Walls].Value + " " + pattern);
+            yield return new WaitForSecondsRealtime(1f);
+            PaintScreen.Close();
+            qm.CloseQuickMenu();
+            Check("closed without painting: the host's own settings are back, the lobby unchanged", Settings.Colours[Surface.Walls].Value == HostWalls && Settings.PatternOf[Surface.Walls].Value == ""
+                && Close(Painter.Shown(Surface.Walls), GuestWalls) && Painter.PatternShown(Surface.Walls) != null, Settings.Colours[Surface.Walls].Value + " " + Settings.PatternOf[Surface.Walls].Value);
+            yield return new WaitForSecondsRealtime(2f);
+
+            Note($"host: opening the painter and painting the floor {HostFloor}");
+            qm.OpenQuickMenu();
+            PaintScreen.Open();
             Settings.Colours[Surface.Floor].Value = HostFloor;
-            Check("the host shows its own paint job again (walls and floor)", Close(Painter.Shown(Surface.Walls), HostWalls) && Close(Painter.Shown(Surface.Floor), HostFloor) && Painter.PatternShown(Surface.Walls) == null);
+            yield return new WaitForSecondsRealtime(1f);
+            PaintScreen.Close();
+            qm.CloseQuickMenu();
+            Check("the host shows the guest's walls and picture with its new floor", Close(Painter.Shown(Surface.Walls), GuestWalls) && Painter.PatternShown(Surface.Walls) != null && Close(Painter.Shown(Surface.Floor), HostFloor),
+                $"walls {Hex(Painter.Shown(Surface.Walls))}, floor {Hex(Painter.Shown(Surface.Floor))}");
+            Check("and that is now the host's own paint job", Close(Settings.Parse(Settings.Colours[Surface.Walls].Value), GuestWalls) && Settings.Colours[Surface.Floor].Value == HostFloor);
             yield return new WaitForSecondsRealtime(10f);
         }
 
@@ -98,8 +122,8 @@ namespace ShipPainter.Tests
             Check("the guest shows its own walls straight away", Close(Painter.Shown(Surface.Walls), GuestWalls) && Painter.PatternShown(Surface.Walls) != null, Hex(Painter.Shown(Surface.Walls)));
 
             for (float t = 0; t < 60 && !Close(LobbyFloor, HostFloor); t += 0.5f) yield return new WaitForSecondsRealtime(0.5f);
-            Check("after the host paints again, the guest sees the host's paint job", Close(LobbyFloor, HostFloor) && Close(Painter.Shown(Surface.Floor), HostFloor)
-                && Close(Painter.Shown(Surface.Walls), HostWalls) && Painter.PatternShown(Surface.Walls) == null, $"walls {Hex(Painter.Shown(Surface.Walls))}, floor {Hex(Painter.Shown(Surface.Floor))}");
+            Check("after the host paints from the lobby's look, the guest sees its own walls and picture with the host's floor", Close(LobbyFloor, HostFloor) && Close(Painter.Shown(Surface.Floor), HostFloor)
+                && Close(Painter.Shown(Surface.Walls), GuestWalls) && Painter.PatternShown(Surface.Walls) != null, $"walls {Hex(Painter.Shown(Surface.Walls))}, floor {Hex(Painter.Shown(Surface.Floor))}");
             try { File.Delete(Path.Combine(Pictures.Folder, GuestPicture)); } catch { }
         }
     }

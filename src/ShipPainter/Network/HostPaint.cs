@@ -25,6 +25,7 @@ namespace ShipPainter
         /// that, or if the host has no Ship Painter).</summary>
         internal static PaintJob Lobby { get; private set; }
         static string lobbyCode;
+        internal static string LobbyCode => lobbyCode;
         /// <summary>On the host: the player whose paint job the lobby shows (asked for its pictures).</summary>
         internal static ulong Author { get; private set; }
         /// <summary>On the host: the code each guest last got, so a change goes to every guest whose copy is out of date.</summary>
