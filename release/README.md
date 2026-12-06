@@ -103,9 +103,10 @@ ship. Pictures travel as a fingerprint in the code, so your friend sees one only
 Tested on Lethal Company v81 by its own automated self-test with **one player** (a new save, the painter driven as a player
 would, then landing on Experimentation): colours, lights, parts, patterns, pictures, share codes, and a guest's view with the
 host's paint job and picture fed in locally. Then two copies of the game on one PC over LAN: the guest, with no paint job or
-pictures of its own, got the host's paint job and picture. **Not yet played by people.**
+pictures of its own, got the host's paint job and picture; in 0.2.0, with the Core essentials mods installed, the guest's
+paint job and picture reached the host and the host's reached the guest. **Not yet played by two people.**
 
-<details><summary>Every test run (11)</summary>
+<details><summary>Every test run (17)</summary>
 
 | Date | Mod version | Game | Players | Other mods installed | What was done | Result |
 |---|---|---|---|---|---|---|
@@ -119,8 +120,12 @@ pictures of its own, got the host's paint job and picture. **Not yet played by p
 | 2026-12-03 | 0.1.0 (before release) | v81 | 1 | Same, then LethalConfig alone | Self-test: everything, with the new check | 66 of 66 passed both times |
 | 2026-12-03 | 0.1.0 (before release) | v81 | 1 | LethalConfig; Wider Ship 1.4.3, then 2 Story Ship 2.2.17, then both | Self-test: everything | 65 passed, but nothing showed on their ships (fixed); then 66 of 66 with each and with both |
 | 2026-12-03 | 0.1.0 (before release) | v81 | 2 (two copies on one PC, LAN) | LethalConfig | The host's paint job and picture reach a guest who has neither | Received both times; one run had two of the test runner's own steps fail (scrap drop, a moment's death), the other passed every step |
-| 2026-12-04 | next (not released) | v81 | 1 | none | Self-test: one paint job for the whole lobby, a guest's changes sent | 73 of 73 passed |
-| 2026-12-04 | next (not released) | v81 | 2 (two copies on one PC, LAN) | none | Host paints, guest sees it; guest paints (with its own picture), host sees it; host paints again, guest sees the host's | 9 of 9 passed, 0 differences |
+| 2026-12-04 | 0.2.0 (before release) | v81 | 1 | none | Self-test: one paint job for the whole lobby, a guest's changes sent | 73 of 73 passed |
+| 2026-12-04 | 0.2.0 (before release) | v81 | 2 (two copies on one PC, LAN) | none | Host paints, guest sees it; guest paints (with its own picture), host sees it; host paints again, guest sees the host's | 9 of 9 passed, 0 differences |
+| 2026-12-04 | 0.2.0 (before release) | v81 | 1 and 2 (LAN) | none | The painter opens on the lobby's look | Self-test 75 of 75 passed; LAN run 0 differences |
+| 2026-12-05 | 0.2.0 (before release) | v81 | 1 | LethalConfig, Blame Finder | Self-test: the painter in the game's terminal look | 78 of 78 passed, no errors |
+| 2026-12-06 | 0.2.0 (before release) | v81 | 1 | Core essentials (LethalConfig, Coroner, MoreCompany, Modpack Harmonizer, Lategame Upgrades and the rest), Blame Finder | Self-test, then new save, land, die, take off | 78 of 78 passed, every step passed, no errors from Ship Painter |
+| 2026-12-06 | 0.2.0 (before release) | v81 | 2 (two copies on one PC, LAN) | Same | Guest paints with its own picture, host sees it; host paints, guest sees it | Host 7 of 7, guest 5 of 5 passed, 0 differences |
 | 2026-12-03 | 0.1.0 (before release) | v81 | 1 | All our other mods (Company R&D, Suit Tailor, LazyMoons, Crew Expendable, Pegasus in a Jar, Collider Fix, Modpack Harmonizer) | Start, new save, land, die, take off | Every step passed, no errors from Ship Painter |
 
 </details>

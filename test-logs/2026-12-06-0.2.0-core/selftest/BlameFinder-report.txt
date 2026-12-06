@@ -1,0 +1,52 @@
+Blame Finder 0.1.1 report
+Written 2026-12-06 07:33:46, 2 min 33 s after the game started. Now: quitting.
+Game version: v81 (mods changed the lobby version number to 10031). BepInEx plugins loaded: 16.
+Every distinct error since the game started, and the mod it most likely comes from. "Most likely" is a
+best guess from the stack trace (the first mod code in it), so read the reason next to it. Repeats are counted, not listed.
+
+SUMMARY
+  LethalLevelLoader (IAmBatby-LethalLevelLoader 1.7.13): 1 distinct error, 1 time
+  In total: 1 error (1 distinct).
+
+MISSING METHODS, FIELDS AND TYPES (startup scan)
+  Checked 16 DLLs in 0.2 s.
+  Nothing missing: every installed mod only uses methods, fields and types this game and its installed mods have.
+
+BAD DATA (left by one mod, often tripped over by another)
+  None found in the terminal, item list or moons' spawn lists.
+
+ERRORS BY MOD
+
+=== LethalLevelLoader (IAmBatby-LethalLevelLoader 1.7.13): 1 distinct error, 1 time
+[1] Could not match 'globalTimeSpeedMultiplier' field. in ILManipulator.WriteTo: 1 time, first seen starting up at 07:31:03
+    Error from log source "LethalLevelLoader": Could not match 'globalTimeSpeedMultiplier' field.
+    Why: most likely LethalLevelLoader: first mod code in the stack when it was logged
+    Also in the stack: LethalLevelLoader.Patcher.dll (LethalLevelLoader.Patcher.dll)
+    Mods patching Chainloader.Start: LethalLevelLoader.Patcher (postfix)
+    Stack when it was logged (Unity gave none; Blame Finder took it):
+      LethalLevelLoader.DebugHelper.LogError (captured)
+      LethalLevelLoader.TimeOfDayPatches.TimeOfDayMoveGlobalTime_Transpiler (captured)
+      System.Reflection.RuntimeMethodInfo.InternalInvoke (captured)
+      System.Reflection.RuntimeMethodInfo.Invoke (captured)
+      System.Reflection.MethodBase.Invoke (captured)
+      HarmonyLib.Internal.Patching.ILManipulator.ApplyTranspilers (captured)
+      HarmonyLib.Internal.Patching.ILManipulator.DMD<HarmonyLib.Internal.Patching.ILManipulator::WriteTo> (captured)
+      HarmonyLib.Public.Patching.HarmonyManipulator.WriteTranspilers (captured)
+
+PLUGINS (16)
+  Blame Finder 0.1.1 (nine78.blamefinder) from BlameFinderTest
+  Coroner 2.3.0 (com.elitemastereric.coroner) from EliteMasterEric-Coroner 2.4.2
+  CSync 5.0.1 (com.sigurd.csync) from Sigurd-CSync 5.0.1
+  Interactive Terminal API 1.3.3 (WhiteSpike.InteractiveTerminalAPI) from WhiteSpike-Interactive_Terminal_API 1.3.3
+  Lethal Company Input Utils 0.7.14 (com.rune580.LethalCompanyInputUtils) from Rune580-LethalCompany_InputUtils 0.7.14
+  LethalConfig 1.4.6 (ainavt.lc.lethalconfig) from AinaVT-LethalConfig 1.4.6
+  LethalLevelLoader 1.7.13 (imabatby.lethallevelloader) from IAmBatby-LethalLevelLoader 1.7.13
+  LethalLib 1.2.0 (evaisa.lethallib) from Evaisa-LethalLib 1.2.0
+  Modpack Builder smoke test 1.0.0 (modpackbuilder.smoketest) from ModpackBuilderSmokeTest
+  Modpack Harmonizer 0.1.11 (nine78.modpackharmonizer) from 9_7_8-Modpack_Harmonizer 0.1.11
+  More Ship Upgrades 3.14.3 (com.malco.lethalcompany.moreshipupgrades) from malco-Lategame_Upgrades 3.14.3
+  MoreCompany 1.14.0 (me.swipez.melonloader.morecompany) from notnotnotswipez-MoreCompany 1.14.0
+  ReservedFlashlightSlot 2.0.10 (FlipMods.ReservedFlashlightSlot) from FlipMods-ReservedFlashlightSlot 2.0.10
+  ReservedItemSlotCore 2.0.55 (FlipMods.ReservedItemSlotCore) from FlipMods-ReservedItemSlotCore 2.0.55
+  Ship Painter 0.2.0 (nine78.shippainter) from 9_7_8-ShipPainter 0.2.0
+  StaticNetcodeLib 1.2.0 (Xilophor.StaticNetcodeLib) from xilophor-StaticNetcodeLib 1.2.0

@@ -32,7 +32,7 @@ manifest = {
     "name": "ShipPainter",
     "version_number": version,
     "website_url": "https://github.com/9-7-8/LC_ShipPainter",
-    "description": "Paint the ship inside and out: colours for walls, floor, ceiling, hull, lights and parts; patterns and your own pictures as wallpaper. The host's paint job shows for everyone. Share codes. Works with ShipWindows.",
+    "description": "Paint the ship inside and out: colours for walls, floor, ceiling, hull, lights and parts; patterns and your own pictures as wallpaper. One paint job for the whole lobby: anyone can repaint it for everyone. Share codes.",
     "dependencies": ["BepInEx-BepInExPack-5.4.2305"],
 }
 assert len(manifest["description"]) <= 250, len(manifest["description"])

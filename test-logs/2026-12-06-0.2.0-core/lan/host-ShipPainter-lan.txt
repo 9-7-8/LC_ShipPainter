@@ -1,0 +1,13 @@
+DONE
+7 passed, 0 failed
+host: waiting for a guest
+host: walls were #AA55AA; painting them #3060FF
+PASS the host sees the guest's walls (#FF2020)
+PASS and the guest's picture on them (sent by the guest)
+PASS the host's own settings stay as they were (#3060FF )
+host: opening the painter, then closing it without painting
+PASS the painter opens on the lobby's look (the guest's walls and picture) (#FF2020 picture:lobby-afe9457641e03cec7061967fc6c0cbb4.jpg)
+PASS closed without painting: the host's own settings are back, the lobby unchanged (#3060FF )
+host: opening the painter and painting the floor #20C060
+PASS the host shows the guest's walls and picture with its new floor (walls #FF2020, floor #20C060)
+PASS and that is now the host's own paint job

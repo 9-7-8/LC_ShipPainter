@@ -9,7 +9,7 @@ namespace ShipPainter
     [BepInDependency(LethalConfigSupport.Guid, BepInDependency.DependencyFlags.SoftDependency)]
     public class Plugin : BaseUnityPlugin
     {
-        public const string Guid = "nine78.shippainter", Name = "Ship Painter", Version = "0.1.0";
+        public const string Guid = "nine78.shippainter", Name = "Ship Painter", Version = "0.2.0";
         internal static ManualLogSource Log;
 
         void Awake()

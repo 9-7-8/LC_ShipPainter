@@ -1,11 +1,11 @@
 # Ship Painter
 
-**[0.1.0 is a GitHub pre-release](https://github.com/9-7-8/LC_ShipPainter/releases/tag/v0.1.0)** (2026-12-03; not yet played by people, not on Thunderstore). A Lethal Company (v81) mod to paint the ship: its own colour for the inside walls, floor,
+**[0.2.0 is a GitHub pre-release](https://github.com/9-7-8/LC_ShipPainter/releases/tag/v0.2.0)** (2026-12-06; tested by two copies of the game over LAN, not yet played by two people, not on Thunderstore). A Lethal Company (v81) mod to paint the ship: its own colour for the inside walls, floor,
 ceiling, outside, lights and parts, and patterns or your own pictures as wallpaper, tinted by the colour. Everyone in the lobby
 sees the same ship: whoever paints last changes it for everyone. Based on [ShipColors](https://github.com/darmuh/ShipColors) by darmuh (MIT, see [CREDITS.md](CREDITS.md)), without its
 OpenLib dependency.
 
-## What it does (0.1.0)
+## What it does (0.2.0)
 **The painter:** pause menu > **Paint ship** opens a panel on the left: pick Inside walls, Floor, Ceiling, Outside, Lights (all six
 or one) or one of the ship's parts (doors, door buttons, desk, control panel, monitors, terminal, charger, storage closet, bunk beds
 and file cabinet, beams, railings, thrusters), then a colour (square + hue bar, hex box, Random). **Game's colour** puts the game's own back; **Back** returns to the pause
@@ -215,16 +215,54 @@ they were; the host then painted its floor and the guest saw the host's paint jo
 Host 4/4, guest 5/5, the rest of the run 0 differences ([logs](test-logs/2026-12-04-one-lobby-paint-job/lan)). Not tried: three
 players (a guest's paint job and picture passed on to a second guest, or a late joiner after a guest painted).
 
+2026-12-06, 0.2.0 before release, with Modpack Builder's **Core essentials** installed (LethalConfig 1.4.6, Coroner 2.4.2,
+MoreCompany 1.14.0, Modpack Harmonizer 0.1.11, Lategame Upgrades 3.14.3, LethalLib 1.2.0, InputUtils 0.7.14, LethalLevelLoader
+1.7.13, ReservedItemSlotCore 2.0.55, ReservedFlashlightSlot 2.0.10 and their libraries) and Blame Finder 0.1.1. Self-test
+**78/78** ([logs](test-logs/2026-12-06-0.2.0-core/selftest)); the smoke test (new save, land, die, take off) passed every step.
+Then two copies over LAN (`--sp-lan`), the guest with no settings of its own: the guest got the lobby's paint job on joining; the
+host painted its walls blue and the guest saw them; the guest painted its walls red with a picture only it had and the host saw
+both (its own settings unchanged); the host's painter opened on the lobby's look, closing it without painting changed nothing;
+the host painted its floor and the guest saw its own walls and picture with the host's floor. Host 7/7, guest 5/5, the rest of
+the run 0 differences ([logs](test-logs/2026-12-06-0.2.0-core/lan)). Blame Finder named no error from Ship Painter in any of the
+three games (the only errors: LethalLevelLoader's start-up "Could not match 'globalTimeSpeedMultiplier'", and the game's own
+settings error and ragdoll destroy message in LAN mode).
+
 2026-12-03, with all our other non-fork mods in one profile (Company R&D, Suit Tailor, LazyMoons, Crew Expendable, Pegasus in a
 Jar, Collider Fix, Modpack Harmonizer): the Modpack Builder smoke test (new save, land, die, take off) passed every step, with no
 warnings or errors from Ship Painter ([logs](https://github.com/9-7-8/LC_ModpackHarmonizer/tree/main/test-logs/2026-12-03-smoke-all-our-mods)).
 
 Earlier probes: HDRP decals were tried first and dropped (they also paint the floor and furniture in front of a wall).
 
+<details><summary>Every test run (18)</summary>
+
+| Date | Mod version | Game | Players | Other mods installed | What was done | Result |
+|---|---|---|---|---|---|---|
+| 2026-12-03 | 0.1.0 (before release) | v81 | 1 | none | Self-test: flat colours inside and out, lights | 14 of 14 passed |
+| 2026-12-03 | 0.1.0 (before release) | v81 | 1 | none | Self-test: the painter in the pause menu | 27 of 27 passed |
+| 2026-12-03 | 0.1.0 (before release) | v81 | 1 | none | Self-test: share codes, the host's paint job as a guest sees it | 41 of 41 passed |
+| 2026-12-03 | 0.1.0 (before release) | v81 | 1 | none | Self-test: the ship's parts | 48 of 48 passed |
+| 2026-12-03 | 0.1.0 (before release) | v81 | 1 | LethalConfig | Self-test: everything so far, outside pictures after landing | 48 of 48 passed |
+| 2026-12-03 | 0.1.0 (before release) | v81 | 1 | LethalConfig | Self-test: patterns and pictures | 65 of 65 passed |
+| 2026-12-03 | 0.1.0 (before release) | v81 | 1 | LethalConfig, ShipWindows and what it needs | Self-test: everything | 65 passed, but nothing showed on ShipWindows' ship (fixed; a check for it added) |
+| 2026-12-03 | 0.1.0 (before release) | v81 | 1 | Same, then LethalConfig alone | Self-test: everything, with the new check | 66 of 66 passed both times |
+| 2026-12-03 | 0.1.0 (before release) | v81 | 1 | LethalConfig; Wider Ship 1.4.3, then 2 Story Ship 2.2.17, then both | Self-test: everything | 65 passed, but nothing showed on their ships (fixed); then 66 of 66 with each and with both |
+| 2026-12-03 | 0.1.0 (before release) | v81 | 2 (two copies on one PC, LAN) | LethalConfig | The host's paint job and picture reach a guest who has neither | Received both times; one run had two of the test runner's own steps fail (scrap drop, a moment's death), the other passed every step |
+| 2026-12-03 | 0.1.0 (before release) | v81 | 1 | All our other mods (Company R&D, Suit Tailor, LazyMoons, Crew Expendable, Pegasus in a Jar, Collider Fix, Modpack Harmonizer) | Start, new save, land, die, take off | Every step passed, no errors from Ship Painter |
+| 2026-12-04 | 0.2.0 (before release) | v81 | 2 (two copies on one PC, LAN) | none | Host's changes made after the guest joined | Host 1 of 1, guest 5 of 5 passed |
+| 2026-12-04 | 0.2.0 (before release) | v81 | 1 | none | Self-test: one paint job for the whole lobby, a guest's changes sent | 73 of 73 passed |
+| 2026-12-04 | 0.2.0 (before release) | v81 | 2 (two copies on one PC, LAN) | none | Host paints, guest sees it; guest paints (with its own picture), host sees it; host paints again, guest sees the host's | 9 of 9 passed, 0 differences |
+| 2026-12-04 | 0.2.0 (before release) | v81 | 1 and 2 (LAN) | none | The painter opens on the lobby's look | Self-test 75 of 75 passed; LAN run 0 differences |
+| 2026-12-05 | 0.2.0 (before release) | v81 | 1 | LethalConfig, Blame Finder | Self-test: the painter in the style book look, opaque panel | 78 of 78 passed, no errors |
+| 2026-12-06 | 0.2.0 (before release) | v81 | 1 | Core essentials (LethalConfig, Coroner, MoreCompany, Modpack Harmonizer, Lategame Upgrades and the rest), Blame Finder | Self-test, then new save, land, die, take off | 78 of 78 passed, every step passed, no errors from Ship Painter |
+| 2026-12-06 | 0.2.0 (before release) | v81 | 2 (two copies on one PC, LAN) | Same | Guest gets the lobby's look; host paints, guest sees it; guest paints with its own picture, host sees it; host's painter opens on the lobby's look; host paints the floor, guest sees it | Host 7 of 7, guest 5 of 5 passed, 0 differences, no errors from Ship Painter |
+| | | | | | **Not yet done:** two people playing it | |
+
+</details>
+
 ## Building
 The Thunderstore page is [release/README.md](release/README.md) (with [screenshots](docs/screenshots) from the self-tests);
 `python -I tools/package_release.py` makes the package from a Release build and refuses it if the DLL has any test code.
-0.1.0: GitHub pre-release only (Thunderstore later).
+0.1.0 (2026-12-03) and 0.2.0 (2026-12-06): GitHub pre-releases only (Thunderstore later).
 
 `dotnet build -c Debug` in `src/ShipPainter` (Debug includes the game probe; Release has no test code). It builds against the
 game's DLLs and a profile's BepInEx; the build copies itself into a test profile only.
