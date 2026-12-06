@@ -16,7 +16,7 @@ namespace ShipPainter
         public static readonly Color Orange = new Color(1f, 0.42f, 0f, 1f);
         /// <summary>Choices you can't pick right now: the orange at 40%.</summary>
         public static readonly Color Disabled = new Color(1f, 0.42f, 0f, 0.4f);
-        public static readonly Color Panel = new Color(0f, 0f, 0f, 0.88f);
+        public static readonly Color Panel = Color.black; // opaque (STYLEBOOK.md): see-through let the HUD and menu art show behind the text
         public static readonly Color Field = Color.black;
         public static readonly Color Clear = new Color(0f, 0f, 0f, 0f);
         public const float Line = 2f;
