@@ -63,6 +63,7 @@ namespace ShipPainter.Tests
             yield return new WaitForSecondsRealtime(4f);
             yield return Landed();
             try { SaveTest(); } catch (Exception e) { Check("save part ran", false, e.ToString()); }
+            try { ApiTest(); } catch (Exception e) { Check("API part ran", false, e.ToString()); }
             foreach (var s in Surfaces.All) Set(s, "");
             foreach (var l in Settings.Lights) l.Value = "";
             Write("DONE");
@@ -305,6 +306,24 @@ namespace ShipPainter.Tests
             Check("fired: the save's paint job is gone", !ES3.KeyExists(SaveBound.Key, file));
             Check("fired: the walls have the game's colour", Settings.Colours[Surface.Walls].Value == "", Settings.Colours[Surface.Walls].Value);
             Check("fired: the lobby shows the game's colour too", !Close(Painter.Shown(Surface.Walls), "#30C0A0"), Painter.Shown(Surface.Walls).ToString());
+        }
+
+        /// <summary>5hr: the public API.</summary>
+        void ApiTest()
+        {
+            int heard = 0;
+            System.Action listener = () => heard++;
+            Api.Repainted += listener;
+            Set(Surface.Floor, "#2040E0");
+            string code = Api.CurrentCode;
+            Check("Api.CurrentCode is a share code with the floor's colour", PaintJob.TryParse(code, out var j) && j.Surface(Surface.Floor) is Color f && Close(f, "#2040E0"), code);
+            Check("Api.Repainted was raised", heard > 0, heard.ToString());
+            Check("Api.ColourOf reads the floor", Close(Api.ColourOf(Api.ShipSurface.Floor), "#2040E0"));
+            Set(Surface.Floor, "");
+            Check("Api.Apply takes a code back", Api.Apply(code) && Settings.Colours[Surface.Floor].Value == "#2040E0" && Close(Painter.Shown(Surface.Floor), "#2040E0"));
+            Check("Api.Apply refuses junk", !Api.Apply("not a code"));
+            Api.Repainted -= listener;
+            Set(Surface.Floor, "");
         }
 
         void PartsTest()

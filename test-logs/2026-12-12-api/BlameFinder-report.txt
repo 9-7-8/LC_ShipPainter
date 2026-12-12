@@ -1,0 +1,97 @@
+Blame Finder 0.2.2 report
+Written 2026-12-12 00:54:53, 2 min 41 s after the game started. Now: quitting.
+Game version: v81 (mods changed the lobby version number to 10031). BepInEx plugins loaded: 29.
+Every distinct error since the game started, and the mod it most likely comes from. "Most likely" is a
+best guess from the stack trace (the first mod code in it), so read the reason next to it. Repeats are counted, not listed.
+
+SUMMARY
+  LethalLevelLoader (IAmBatby-LethalLevelLoader 1.7.13): 1 distinct error, 1 time
+  In total: 1 error (1 distinct).
+
+MISSING METHODS, FIELDS AND TYPES (startup scan)
+  Checked 29 DLLs in 0.3 s.
+  Nothing missing: every installed mod only uses methods, fields and types this game and its installed mods have.
+
+BAD DATA (left by one mod, often tripped over by another)
+  None found in the terminal, item list or moons' spawn lists.
+
+LAUNCH TIME AND MEMORY
+  Not measured: BlameFinder.Preloader.dll isn't in BepInEx/patchers (it comes in the same package).
+
+LANDINGS (how long each landing took, step by step)
+  The last 1 landing(s), oldest first. Each step: time since the step before (and since the lever), game memory.
+  From "doors opening" to "landed" the game waits 20 s on purpose (door animation, planet card); the rest is loading.
+
+  00:53:08 41 Experimentation, interior Level1Flow, seed 36659540, as host: 30.4 s
+               (  0.0 s)  lever pulled  [5.09 GB]
+    +   0.4 s  (  0.4 s)  moon scene loaded  [5.18 GB]
+    +   0.5 s  (  0.9 s)  every player loaded the moon (host)  [5.19 GB]
+    +   0.0 s  (  1.0 s)  dungeon generation started  [5.19 GB]
+    +   6.3 s  (  7.3 s)  dungeon generated  [5.44 GB]
+    +   0.0 s  (  7.3 s)  navmesh bake started  [5.44 GB]
+    +   0.1 s  (  7.3 s)  navmesh baked  [5.44 GB]
+    +   1.6 s  (  9.0 s)  dungeon set up (lights, weather, outside hazards)  [5.26 GB]
+    +   0.6 s  (  9.6 s)  level ready (scrap, enemies' vents, props)  [5.28 GB]
+    +   0.8 s  ( 10.4 s)  doors opening (the game waits 20 s from here on purpose)  [5.28 GB]
+    +  20.1 s  ( 30.4 s)  landed (lever usable)  [5.31 GB]
+    Longest freezes (frames over 0.25 s):
+        2.0 s at 4.8 s, after "dungeon generation started"; last log line before it: [Ship Painter] [SP test] PASS and the game's own UVs
+        1.7 s at 9.0 s, after "dungeon set up (lights, weather, outside hazards)"; last log line before it: [Unity Log] [Dissonance:Recording] (08:53:17.928) BasePreprocessingPipeline: Lost 960 samples in the preprocessor (buffer full), injecting silence to compensate
+
+  Mods patching these steps (their code runs inside that step's time):
+    lever pulled: Coroner (postfix), LethalLevelLoader (transpiler)
+    every player loaded the moon (host): Extermination Crew (prefix)
+    dungeon generation started: LethalLevelLoader (transpiler)
+    dungeon generated: EverythingCanDieAlternative (postfix)
+    dungeon set up (lights, weather, outside hazards): EverythingCanDieAlternative (postfix)
+    level ready (scrap, enemies' vents, props): LethalLevelLoader (prefix), LethalLevelLoader (postfix)
+    landed (lever usable): LethalLevelLoader (prefix)
+
+ERRORS BY MOD
+
+=== LethalLevelLoader (IAmBatby-LethalLevelLoader 1.7.13): 1 distinct error, 1 time
+[1] Could not match 'globalTimeSpeedMultiplier' field. in ILManipulator.WriteTo: 1 time, first seen starting up at 00:52:01
+    Error from log source "LethalLevelLoader": Could not match 'globalTimeSpeedMultiplier' field.
+    Why: most likely LethalLevelLoader: first mod code in the stack when it was logged
+    Also in the stack: LethalLevelLoader.Patcher.dll (LethalLevelLoader.Patcher.dll)
+    Mods patching Chainloader.Start: BepInExFasterLoadAssetBundles (postfix), LethalLevelLoader.Patcher (postfix)
+    Stack when it was logged (Unity gave none; Blame Finder took it):
+      LethalLevelLoader.DebugHelper.LogError (captured)
+      LethalLevelLoader.TimeOfDayPatches.TimeOfDayMoveGlobalTime_Transpiler (captured)
+      System.Reflection.RuntimeMethodInfo.InternalInvoke (captured)
+      System.Reflection.RuntimeMethodInfo.Invoke (captured)
+      System.Reflection.MethodBase.Invoke (captured)
+      HarmonyLib.Internal.Patching.ILManipulator.ApplyTranspilers (captured)
+      HarmonyLib.Internal.Patching.ILManipulator.DMD<HarmonyLib.Internal.Patching.ILManipulator::WriteTo> (captured)
+      HarmonyLib.Public.Patching.HarmonyManipulator.WriteTranspilers (captured)
+
+PLUGINS (29)
+  BaconMemory 1.1.0 (baconmemory) from baconya-BaconMemory 1.1.0
+  Blame Finder 0.2.2 (nine78.blamefinder) from BlameFinderTest
+  Coroner 2.3.0 (com.elitemastereric.coroner) from EliteMasterEric-Coroner 2.4.2
+  CSync 5.0.1 (com.sigurd.csync) from Sigurd-CSync 5.0.1
+  Death Notice 0.1.1 (nine78.deathnotice) from DeathNotice
+  EverythingCanDieAlternative 1.1.83 (nwnt.EverythingCanDieAlternative) from Lutschlon-EverythingCanDieAlternative 1.1.83
+  Extermination Crew 0.2.0 (nine78.exterminationcrew) from ExterminationCrew
+  Interactive Terminal API 1.3.3 (WhiteSpike.InteractiveTerminalAPI) from WhiteSpike-Interactive_Terminal_API 1.3.3
+  Lethal Company Input Utils 0.7.14 (com.rune580.LethalCompanyInputUtils) from Rune580-LethalCompany_InputUtils 0.7.14
+  LethalConfig 1.4.6 (ainavt.lc.lethalconfig) from AinaVT-LethalConfig 1.4.6
+  LethalLevelLoader 1.7.13 (imabatby.lethallevelloader) from IAmBatby-LethalLevelLoader 1.7.13
+  LethalLib 1.2.0 (evaisa.lethallib) from Evaisa-LethalLib 1.2.0
+  LethalNetworkAPI 3.4.2 (LethalNetworkAPI) from xilophor-LethalNetworkAPI 3.4.2
+  Modpack Builder smoke test 1.0.0 (modpackbuilder.smoketest) from ModpackBuilderSmokeTest
+  Modpack Harmonizer 0.1.26 (nine78.modpackharmonizer) from 9_7_8-Modpack_Harmonizer 0.1.26
+  Monster Framework 0.1.0 (nine78.monsterframework) from MonsterFramework
+  More Ship Upgrades 3.14.3 (com.malco.lethalcompany.moreshipupgrades) from malco-Lategame_Upgrades 3.14.3
+  More Suits 1.5.4 (x753.More_Suits) from x753-More_Suits 1.5.4
+  MoreCompany 1.14.0 (me.swipez.melonloader.morecompany) from notnotnotswipez-MoreCompany 1.14.0
+  Render Check 0.1.0 (nine78.rendercheck) from RenderCheck
+  ReservedFlashlightSlot 2.0.10 (FlipMods.ReservedFlashlightSlot) from FlipMods-ReservedFlashlightSlot 2.0.10
+  ReservedItemSlotCore 2.0.55 (FlipMods.ReservedItemSlotCore) from FlipMods-ReservedItemSlotCore 2.0.55
+  Scuttler 0.1.0 (nine78.example.scuttler) from Scuttler
+  Ship Painter 0.2.0 (nine78.shippainter) from ShipPainter
+  ShipInventoryUpdated 2.0.10 (org.lethalcompanymodding.shipinventoryupdated) from LethalCompanyModding-ShipInventoryUpdated 2.0.10
+  StaticNetcodeLib 1.2.0 (Xilophor.StaticNetcodeLib) from xilophor-StaticNetcodeLib 1.2.0
+  TooManySuits 2.0.4 (TooManySuits) from Verity-TooManySuits 2.0.4
+  Virox Drone 0.1.0 (nine78.viroxdrone) from ViroxDrone
+  Zz Scaffold Test 0.1.0 (nine78.zzscaffoldtest) from ZzScaffoldTest

@@ -201,6 +201,7 @@ namespace ShipPainter
             ChutePaint.Apply(job.Part(Parts.ChuteIndex));
             for (int i = 0; i < lights.Count && i < job.Lights.Length; i++)
                 if (lights[i].light != null) lights[i].light.color = job.Light(i) ?? lights[i].original;
+            Api.RaiseRepainted();
         }
     }
 

@@ -124,6 +124,15 @@ first and passes it on when it arrives. A guest answers only the host, and only 
 `ShipPainter.Pic` pieces of 4000 bytes, 4 per frame (`ReliableFragmentedSequenced`); the receiver puts the pieces together (at most
 3 MB, only pictures it asked for) and shows it only if the hash matches.
 
+### Public API (not released yet)
+`ShipPainter.Api` (static, main thread; best effort stability before 1.0):
+- `string CurrentCode`: the paint job the ship shows now, as a share code (the lobby's if this player sees it, else their own).
+- `bool Apply(string code)`: makes a share code this player's paint job, as Paste code does (it becomes the lobby's for everyone);
+  false if the code can't be read.
+- `Color ColourOf(ShipSurface surface)`: Walls, Floor, Ceiling or Outside as shown now.
+- `event Action Repainted`: after each repaint (a listener that throws is logged and skipped).
+Tested 2026-12-12 in the Debug self-test: all five API checks passed, 91/91 in all ([logs](test-logs/2026-12-12-api)).
+
 ### Game methods it patches
 | Method | Patch | Why |
 |---|---|---|
