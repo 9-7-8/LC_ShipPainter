@@ -31,6 +31,7 @@ namespace ShipPainter
         internal readonly Color32?[] Parts = new Color32?[ShipPainter.Parts.All.Length];
 
         int Slots => Surfaces.Length + Lights.Length + Parts.Length;
+        int BaseSlots => Surfaces.Length + Lights.Length + ShipPainter.Parts.CodeBaseParts;
         Color32? this[int i]
         {
             get => i < Surfaces.Length ? Surfaces[i] : i < Surfaces.Length + Lights.Length ? Lights[i - Surfaces.Length] : Parts[i - Surfaces.Length - Lights.Length];
@@ -100,9 +101,9 @@ namespace ShipPainter
             var ms = new MemoryStream();
             ms.WriteByte(Version);
             int mask = 0;
-            for (int i = 0; i < Slots; i++) if (this[i] != null) mask |= 1 << i;
+            for (int i = 0; i < BaseSlots; i++) if (this[i] != null) mask |= 1 << i;
             for (int k = 0; k < 4; k++) ms.WriteByte((byte)(mask >> (8 * k)));
-            for (int i = 0; i < Slots; i++)
+            for (int i = 0; i < BaseSlots; i++)
                 if (this[i] is Color32 c) { ms.WriteByte(c.r); ms.WriteByte(c.g); ms.WriteByte(c.b); }
             foreach (var l in Looks)
             {
@@ -110,6 +111,16 @@ namespace ShipPainter
                 if (l.Kind == 0) continue;
                 ms.WriteByte(l.Size);
                 if (l.IsPicture) for (int k = 0; k < 16; k++) ms.WriteByte(Convert.ToByte(l.Hash.Substring(k * 2, 2), 16));
+            }
+            // extension (0.3.0): how many later slots, a mask of them, their colours
+            int extra = Slots - BaseSlots, emask = 0;
+            for (int i = 0; i < extra; i++) if (this[BaseSlots + i] != null) emask |= 1 << i;
+            if (emask != 0)
+            {
+                ms.WriteByte((byte)extra);
+                for (int k = 0; k < 4; k++) ms.WriteByte((byte)(emask >> (8 * k)));
+                for (int i = 0; i < extra; i++)
+                    if (this[BaseSlots + i] is Color32 c) { ms.WriteByte(c.r); ms.WriteByte(c.g); ms.WriteByte(c.b); }
             }
             return Prefix + Convert.ToBase64String(ms.ToArray()).TrimEnd('=').Replace('+', '-').Replace('/', '_');
         }
@@ -131,33 +142,46 @@ namespace ShipPainter
             if (b.Length < 5 || b[0] < 1) return false;   // newer versions start with these same fields
             var j = new PaintJob();
             int mask = b[1] | (b[2] << 8) | (b[3] << 16) | (b[4] << 24), at = 5;
-            for (int i = 0; i < j.Slots; i++)
+            for (int i = 0; i < j.BaseSlots; i++)
             {
                 if ((mask & (1 << i)) == 0) continue;
                 if (at + 3 > b.Length) return false;
                 j[i] = new Color32(b[at], b[at + 1], b[at + 2], 255);
                 at += 3;
             }
-            if (b[0] >= 2) ReadLooks(b, at, j);
+            if (b[0] >= 2) at = ReadLooks(b, at, j);
+            if (at > 0 && at + 5 <= b.Length)
+            {
+                int extra = b[at], emask = b[at + 1] | (b[at + 2] << 8) | (b[at + 3] << 16) | (b[at + 4] << 24);
+                at += 5;
+                for (int i = 0; i < extra; i++)
+                {
+                    if ((emask & (1 << i)) == 0) continue;
+                    if (at + 3 > b.Length) break;
+                    if (j.BaseSlots + i < j.Slots) j[j.BaseSlots + i] = new Color32(b[at], b[at + 1], b[at + 2], 255);
+                    at += 3;
+                }
+            }
             job = j;
             return true;
         }
 
-        /// <summary>The patterns of a version 2 code; if they're cut short, none (the colours still count).</summary>
-        static void ReadLooks(byte[] b, int at, PaintJob j)
+        /// <summary>The patterns of a version 2 code; if they're cut short, none (the colours still count). Returns where the
+        /// patterns end, or -1 if they were cut short.</summary>
+        static int ReadLooks(byte[] b, int at, PaintJob j)
         {
             var looks = new Look[4];
             for (int s = 0; s < 4; s++)
             {
-                if (at >= b.Length) return;
+                if (at >= b.Length) return -1;
                 var l = new Look { Kind = b[at++] };
                 if (l.Kind != 0)
                 {
-                    if (at >= b.Length) return;
+                    if (at >= b.Length) return -1;
                     l.Size = (byte)Math.Min((int)b[at++], Settings.SizeNames.Length - 1);
                     if (l.IsPicture)
                     {
-                        if (at + 16 > b.Length) return;
+                        if (at + 16 > b.Length) return -1;
                         l.Hash = BitConverter.ToString(b, at, 16).Replace("-", "").ToLowerInvariant();
                         at += 16;
                     }
@@ -166,6 +190,7 @@ namespace ShipPainter
                 looks[s] = l;
             }
             Array.Copy(looks, j.Looks, 4);
+            return at;
         }
 
         static Color32? ToC32(Color? c) => c.HasValue ? (Color32?)(Color32)c.Value : null;

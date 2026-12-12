@@ -37,12 +37,23 @@ The same colours are settings too (the settings file or LethalConfig (each a hex
 |---|---|
 | Colours | `Walls` (inside walls), `Floor`, `Ceiling`, `Outside` |
 | Lights | `Light1` to `Light6`: the six ceiling lights (ShipColors' order) |
-| Parts | `Doors`, `DoorPanel`, `Desk`, `ControlPanel`, `Monitors`, `Terminal`, `Charger`, `Closet`, `Bunkbeds`, `Beams`, `Railings`, `Thrusters` |
+| Parts | `Doors`, `DoorPanel`, `Desk`, `ControlPanel`, `Monitors`, `Terminal`, `Charger`, `Closet`, `Bunkbeds`, `Beams`, `Railings`, `Thrusters`, `ShipInventoryChute` |
 | Patterns | `Walls`, `Floor`, `Ceiling`, `Outside`: a pattern name (`Hearts`) or `picture:FILE.png`; empty: the game's own texture. `WallsSize` etc.: Huge, Large, Medium, Small |
 | Lobby | `ShowHostsPaintJob` (on): in someone else's lobby, show (and paint) the lobby's paint job |
 
 Only the ship itself is painted, inside and out: not furniture bought from the store, and nothing is hidden (ShipColors' generated
 mode and visibility settings are left out on purpose). Patterns and pictures go on the four big surfaces, not on the parts.
+
+**Each save has its own paint job** (not released yet; QUEUE 5io, her ask 2026-12-11): the host's paint job is kept in the save file
+(key `ShipPainter_PaintJob`) every time the game saves. Hosting a save that has one paints the ship as it was saved; a **new save
+starts with the game's own look**. A save played before this version keeps the paint the host has now, which is then saved into it.
+**Getting fired** (the game resets the save) puts the game's own look back, like the ship's furniture. Guests' own settings never
+change; they see the lobby's paint job as before. Challenge moon saves are never written to.
+
+**ShipInventory's chute** (not released yet; QUEUE 5im): with ShipInventory (Updated) installed, the painter's last part row
+**ShipInventory chute** (setting `Parts / ShipInventoryChute`) tints the chute once it's bought. Without ShipInventory the row does
+nothing. A share code with a chute colour still reads in 0.2.0 (it gets everything but the chute): the chute's colour goes in a new
+block after the patterns.
 
 **Other ship mods:** works with ShipWindows, Wider Ship and 2 Story Ship (see How it works).
 
@@ -119,6 +130,9 @@ first and passes it on when it arrives. A guest answers only the host, and only 
 | `StartOfRound::Start` | Postfix | The ship has loaded: set up the paint job messages, split the ship once, then paint |
 | `QuickMenuManager::Start` | Postfix | Add the Paint ship button and build the painter panel |
 | `QuickMenuManager::CloseQuickMenuPanels` | Postfix | The pause menu went back to its main page or closed: close the painter (and save) |
+| `GameNetworkManager::SaveGame` | Postfix | Host: keep the lobby's paint job in the save file |
+| `GameNetworkManager::ResetSavedGameValues` | Postfix | Host, fired: remove the save's paint job and go back to the game's own look |
+| `ShipInventoryUpdated.Scripts.ChuteRetrieve::Awake` (only if installed) | Postfix | The chute appeared: give it its own material copies and paint it |
 
 ## Testing
 **Help test it with two players:** [how to test](test-logs/HOW-TO-TEST.html) (download it and open it in a browser) gives the mods to install, who does what, and where to send the logs.
@@ -226,6 +240,15 @@ the host painted its floor and the guest saw its own walls and picture with the 
 the run 0 differences ([logs](test-logs/2026-12-06-0.2.0-core/lan)). Blame Finder named no error from Ship Painter in any of the
 three games (the only errors: LethalLevelLoader's start-up "Could not match 'globalTimeSpeedMultiplier'", and the game's own
 settings error and ragdoll destroy message in LAN mode).
+
+2026-12-12, save-bound paint and the ShipInventory chute (not released), Core essentials + Blame Finder 0.2.2 + ShipInventory
+Updated 2.0.10 (chute unlocked from the start in the test profile). Self-test 82 of 83: the one failure was the old "every part is
+found in the ship" check counting the chute, which isn't part of the ship's model (check fixed after). A new save started with the
+game's own look; a code with a chute colour reads back and keeps the 0.2.0 bytes in front; the chute took its colour and lost it
+again ([logs and pictures](test-logs/2026-12-12-chute-and-save)). Second run with the check fixed and new save checks: **89/89**:
+a painted paint job is written into the save, hosting the save again (lobby start) paints the walls as saved, and firing removes
+it from the save and the ship goes back to the game's colour. Blame Finder named no error from Ship Painter in either run. Not
+yet run: two copies over LAN.
 
 2026-12-03, with all our other non-fork mods in one profile (Company R&D, Suit Tailor, LazyMoons, Crew Expendable, Pegasus in a
 Jar, Collider Fix, Modpack Harmonizer): the Modpack Builder smoke test (new save, land, die, take off) passed every step, with no

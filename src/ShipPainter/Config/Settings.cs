@@ -55,8 +55,8 @@ namespace ShipPainter
             c.SettingChanged += (_, e) =>
             {
                 // a paint change made outside the painter becomes the lobby's; the painter sends once, when it closes with changes
-                if (!PaintScreen.IsOpen && e?.ChangedSetting != ShowHosts) HostPaint.Changed();
-                Painter.ApplyAll();
+                if (!PaintScreen.IsOpen && !SaveBound.Loading && e?.ChangedSetting != ShowHosts) HostPaint.Changed();
+                if (!SaveBound.Loading) Painter.ApplyAll();
             };
         }
 

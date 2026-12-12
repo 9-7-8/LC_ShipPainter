@@ -198,6 +198,7 @@ namespace ShipPainter
             }
             Pictures.UnloadAllBut(inUse);
             if (parts != null) for (int i = 0; i < job.Parts.Length; i++) parts.Paint(i, job.Part(i));
+            ChutePaint.Apply(job.Part(Parts.ChuteIndex));
             for (int i = 0; i < lights.Count && i < job.Lights.Length; i++)
                 if (lights[i].light != null) lights[i].light.color = job.Light(i) ?? lights[i].original;
         }

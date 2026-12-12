@@ -1,5 +1,10 @@
 # Changelog
 
+## Not released yet
+- Each save has its own paint job: a new save starts with the game's own look, a save you painted is painted again when you host it,
+  and getting fired puts the game's look back. Saves from before keep your current paint.
+- ShipInventory's chute can be painted (a new part, when ShipInventory is installed). Share codes with it still read in 0.2.0.
+
 ## 0.2.0 (2026-12-06, GitHub pre-release)
 - One paint job for the whole lobby: anyone, host or guest, can repaint the ship for everyone (the last change wins), pictures
   included. A guest's pictures go to the host and on to the others.

@@ -57,10 +57,12 @@ namespace ShipPainter.Tests
             yield return Painter_();
             try { SharedJob(); } catch (Exception e) { Check("share code part ran", false, e.ToString()); }
             try { PartsTest(); } catch (Exception e) { Check("parts part ran", false, e.ToString()); }
+            yield return ChuteTest();
             yield return PatternsTest();
             for (float t = 0; t < 300 && !sor.shipHasLanded; t += 1f) yield return new WaitForSecondsRealtime(1f);
             yield return new WaitForSecondsRealtime(4f);
             yield return Landed();
+            try { SaveTest(); } catch (Exception e) { Check("save part ran", false, e.ToString()); }
             foreach (var s in Surfaces.All) Set(s, "");
             foreach (var l in Settings.Lights) l.Value = "";
             Write("DONE");
@@ -257,9 +259,57 @@ namespace ShipPainter.Tests
         }
 
         /// <summary>The ship's other parts: each found, painted on its own (not the same game material elsewhere), reset, in codes.</summary>
+        /// <summary>ShipInventory's chute (5im) and the code's extension block (0.3.0).</summary>
+        IEnumerator ChuteTest()
+        {
+            // codes: a chute colour survives a round trip; a code without it reads as before
+            var job = PaintJob.FromSettings();
+            Settings.PartColours[Parts.ChuteIndex].Value = "#E040A0";
+            var withChute = PaintJob.FromSettings();
+            string code = withChute.ToCode();
+            Check("a code with the chute's colour reads back", PaintJob.TryParse(code, out var back) && back.Part(Parts.ChuteIndex) is Color c0 && Close(c0, "#E040A0"), code);
+            byte[] Bytes(string k) { var x = k.Substring(4).Replace('-', '+').Replace('_', '/'); return Convert.FromBase64String(x + new string('=', (4 - x.Length % 4) % 4)); }
+            byte[] oldBytes = Bytes(job.ToCode()), newBytes = Bytes(code);
+            Check("the chute's colour is after the patterns (older versions read the rest)",
+                newBytes.Length > oldBytes.Length && oldBytes.Select((x, i) => newBytes[i] == x).All(x => x), $"{oldBytes.Length} -> {newBytes.Length} bytes");
+            var type = HarmonyLib.AccessTools.TypeByName("ShipInventoryUpdated.Scripts.ChuteRetrieve");
+            if (type == null) { Note("ShipInventory isn't installed: chute painting not checked"); Settings.PartColours[Parts.ChuteIndex].Value = ""; yield break; }
+            UnityEngine.Object chute = null;
+            for (float t = 0; t < 20 && (chute = UnityEngine.Object.FindObjectOfType(type)) == null; t += 1f) yield return new WaitForSecondsRealtime(1f);
+            if (chute == null) { Note("no chute in the ship (not unlocked): chute painting not checked"); Settings.PartColours[Parts.ChuteIndex].Value = ""; yield break; }
+            Painter.ApplyAll();
+            var rs = ((Component)chute).GetComponentsInChildren<Renderer>(true);
+            var painted = rs.SelectMany(r => r.sharedMaterials).Where(m => m != null && m.name.Contains("ShipInventory chute")).ToList();
+            Check("the chute's materials are Ship Painter's copies", painted.Count > 0, $"{painted.Count} of {rs.Sum(r => r.sharedMaterials.Length)}");
+            Check("the chute takes its colour", painted.Count > 0 && painted.All(m => Close(m.color, "#E040A0")));
+            var at = ((Component)chute).transform.position;
+            Shoot("chute-pink", at + Vector3.up * 0.5f, new[] { Vector3.forward, Vector3.back, Vector3.left, Vector3.right }, null);
+            Settings.PartColours[Parts.ChuteIndex].Value = "";
+            Painter.ApplyAll();
+            Check("unpainted, the chute has the game's colour again", painted.Count > 0 && painted.All(m => !Close(m.color, "#E040A0")));
+        }
+
+        /// <summary>5io: the paint job is kept in the save, read back when hosting it, and removed when fired.</summary>
+        void SaveTest()
+        {
+            string file = GameNetworkManager.Instance.currentSaveFileName;
+            Set(Surface.Walls, "#30C0A0");
+            SaveBound.Saved();
+            Check("the paint job is in the save file", ES3.KeyExists(SaveBound.Key, file), ES3.Load(SaveBound.Key, file, ""));
+            Set(Surface.Walls, "");
+            HostPaint.Init();   // as at the start of a lobby: reads the save, then the lobby takes the paint job
+            Painter.ApplyAll();
+            Check("hosting a painted save paints the ship as saved", Settings.Colours[Surface.Walls].Value == "#30C0A0", Settings.Colours[Surface.Walls].Value);
+            Check("the lobby shows it", Close(Painter.Shown(Surface.Walls), "#30C0A0"), Painter.Shown(Surface.Walls).ToString());
+            SaveBound.Fired();
+            Check("fired: the save's paint job is gone", !ES3.KeyExists(SaveBound.Key, file));
+            Check("fired: the walls have the game's colour", Settings.Colours[Surface.Walls].Value == "", Settings.Colours[Surface.Walls].Value);
+            Check("fired: the lobby shows the game's colour too", !Close(Painter.Shown(Surface.Walls), "#30C0A0"), Painter.Shown(Surface.Walls).ToString());
+        }
+
         void PartsTest()
         {
-            var missing = Enumerable.Range(0, Parts.All.Length).Where(i => !Painter.PartFound(i)).Select(i => Parts.All[i].Label).ToList();
+            var missing = Enumerable.Range(0, Parts.All.Length).Where(i => Parts.All[i].Paths.Length > 0 && !Painter.PartFound(i)).Select(i => Parts.All[i].Label).ToList();
             Check("every part is found in the ship", missing.Count == 0, missing.Count == 0 ? $"{Painter.PartMaterials} materials" : "missing: " + string.Join(", ", missing));
             int doors = Array.FindIndex(Parts.All, p => p.Key == "Doors"), panel = Array.FindIndex(Parts.All, p => p.Key == "DoorPanel");
             var charger = GameObject.Find(Painter.Ship + "/ShipModels2b/ChargeStation")?.GetComponent<Renderer>();

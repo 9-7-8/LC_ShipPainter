@@ -67,7 +67,7 @@ namespace ShipPainter
                 sentTo[sender] = code;
                 SetLobby(job, code, sender);
             });
-            if (IsHost) { var own = PaintJob.FromSettings(); Lobby = own; lobbyCode = own.ToCode(); }
+            if (IsHost) { SaveBound.LoadIntoSettings(); var own = PaintJob.FromSettings(); Lobby = own; lobbyCode = own.ToCode(); }
             else Send(MAsk, NetworkManager.ServerClientId, "");
         }
 

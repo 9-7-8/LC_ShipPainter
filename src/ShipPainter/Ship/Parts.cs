@@ -32,7 +32,14 @@ namespace ShipPainter
             P("Beams", "Beams", new[] { "ShipSupportBeams" }, "HangarShipRoomMetal"),
             P("Railings", "Railings", new[] { "ShipRails", "ShipRailPosts", "CatwalkRailLining" }, "CatwalkRail", "CatwalkRailB", "CatwalkRailBase"),
             P("Thrusters", "Thrusters", new[] { "ThrusterBackLeft", "ThrusterBackRight", "ThrusterFrontLeft", "ThrusterFrontRight" }, "ThrusterOutside", "ThrusterRedSmooth", "ThrusterDarkMetal"),
+            // ShipInventory's chute (her ask 2026-12-11, QUEUE 5im): not part of the ship's model, painted by ChutePaint when it appears
+            P("ShipInventoryChute", "ShipInventory chute", new string[0]),
         };
+
+        /// <summary>Parts in the code's first colour block (version 2): Parts.All up to here. Later parts go in an extension block
+        /// after the patterns, so older versions still read every code.</summary>
+        internal const int CodeBaseParts = 12;
+        internal static int ChuteIndex => All.Length - 1;
 
         static Part P(string key, string label, string[] paths, params string[] mats) => new Part { Key = key, Label = label, Paths = paths, Materials = mats };
 
@@ -95,7 +102,7 @@ namespace ShipPainter
                     break;   // one part per renderer
                 }
             }
-            var missing = Parts.All.Where((_, i) => !pp.Copies.Any(c => c.Part == i)).Select(x => x.Label).ToList();
+            var missing = Parts.All.Where((x, i) => x.Paths.Length > 0 && !pp.Copies.Any(c => c.Part == i)).Select(x => x.Label).ToList();
             Plugin.Log.LogInfo($"Parts: {pp.Copies.Count} materials in {pp.originals.Count} renderers" + (missing.Count > 0 ? "; not found (another ship mod?): " + string.Join(", ", missing) : ""));
             return pp;
         }
