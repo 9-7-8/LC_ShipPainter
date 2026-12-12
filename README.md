@@ -44,13 +44,13 @@ The same colours are settings too (the settings file or LethalConfig (each a hex
 Only the ship itself is painted, inside and out: not furniture bought from the store, and nothing is hidden (ShipColors' generated
 mode and visibility settings are left out on purpose). Patterns and pictures go on the four big surfaces, not on the parts.
 
-**Each save has its own paint job** (not released yet; QUEUE 5io, her ask 2026-12-11): the host's paint job is kept in the save file
+**Each save has its own paint job** (since 0.3.0; QUEUE 5io, her ask 2026-12-11): the host's paint job is kept in the save file
 (key `ShipPainter_PaintJob`) every time the game saves. Hosting a save that has one paints the ship as it was saved; a **new save
 starts with the game's own look**. A save played before this version keeps the paint the host has now, which is then saved into it.
 **Getting fired** (the game resets the save) puts the game's own look back, like the ship's furniture. Guests' own settings never
 change; they see the lobby's paint job as before. Challenge moon saves are never written to.
 
-**ShipInventory's chute** (not released yet; QUEUE 5im): with ShipInventory (Updated) installed, the painter's last part row
+**ShipInventory's chute** (since 0.3.0; QUEUE 5im): with ShipInventory (Updated) installed, the painter's last part row
 **ShipInventory chute** (setting `Parts / ShipInventoryChute`) tints the chute once it's bought. Without ShipInventory the row does
 nothing. A share code with a chute colour still reads in 0.2.0 (it gets everything but the chute): the chute's colour goes in a new
 block after the patterns.
@@ -124,7 +124,7 @@ first and passes it on when it arrives. A guest answers only the host, and only 
 `ShipPainter.Pic` pieces of 4000 bytes, 4 per frame (`ReliableFragmentedSequenced`); the receiver puts the pieces together (at most
 3 MB, only pictures it asked for) and shows it only if the hash matches.
 
-### Public API (not released yet)
+### Public API (since 0.3.0)
 `ShipPainter.Api` (static, main thread; best effort stability before 1.0):
 - `string CurrentCode`: the paint job the ship shows now, as a share code (the lobby's if this player sees it, else their own).
 - `bool Apply(string code)`: makes a share code this player's paint job, as Paste code does (it becomes the lobby's for everyone);

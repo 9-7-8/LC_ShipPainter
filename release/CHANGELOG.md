@@ -1,6 +1,6 @@
 # Changelog
 
-## Not released yet
+## 0.3.0 (2026-12-12, GitHub pre-release)
 - Each save has its own paint job: a new save starts with the game's own look, a save you painted is painted again when you host it,
   and getting fired puts the game's look back. Saves from before keep your current paint.
 - A public API (`ShipPainter.Api`): read or apply the paint job as a share code, read a surface's colour, hear repaints.
