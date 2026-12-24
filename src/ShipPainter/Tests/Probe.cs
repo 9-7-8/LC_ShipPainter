@@ -273,7 +273,9 @@ namespace ShipPainter.Tests
             byte[] oldBytes = Bytes(job.ToCode()), newBytes = Bytes(code);
             Check("the chute's colour is after the patterns (older versions read the rest)",
                 newBytes.Length > oldBytes.Length && oldBytes.Select((x, i) => newBytes[i] == x).All(x => x), $"{oldBytes.Length} -> {newBytes.Length} bytes");
-            var type = HarmonyLib.AccessTools.TypeByName("ShipInventoryUpdated.Scripts.ChuteRetrieve");
+            bool installed = BepInEx.Bootstrap.Chainloader.PluginInfos.TryGetValue(ChutePaint.Guid, out var shipInventory);
+            var type = installed ? shipInventory.Instance.GetType().Assembly.GetType("ShipInventoryUpdated.Scripts.ChuteRetrieve") : null;
+            if (installed) Check("ShipInventory is installed: its chute's class was found at start-up", ChutePaint.Found && type != null);
             if (type == null) { Note("ShipInventory isn't installed: chute painting not checked"); Settings.PartColours[Parts.ChuteIndex].Value = ""; yield break; }
             UnityEngine.Object chute = null;
             for (float t = 0; t < 20 && (chute = UnityEngine.Object.FindObjectOfType(type)) == null; t += 1f) yield return new WaitForSecondsRealtime(1f);

@@ -143,6 +143,11 @@ Tested 2026-12-12 in the Debug self-test: all five API checks passed, 91/91 in a
 | `GameNetworkManager::ResetSavedGameValues` | Postfix | Host, fired: remove the save's paint job and go back to the game's own look |
 | `ShipInventoryUpdated.Scripts.ChuteRetrieve::Awake` (only if installed) | Postfix | The chute appeared: give it its own material copies and paint it |
 
+The chute's class is found without `AccessTools.TypeByName` (0.3.1): ShipInventory (`org.lethalcompanymodding.shipinventoryupdated`)
+is a soft `BepInDependency`, so it loads first, and `ChutePaint.Prepare` asks its plugin's own assembly
+(`Chainloader.PluginInfos[guid].Instance.GetType().Assembly.GetType(...)`). `TypeByName` walks every type of every loaded mod,
+which takes seconds in a big pack.
+
 ## Testing
 **Help test it with two players:** [how to test](test-logs/HOW-TO-TEST.html) (download it and open it in a browser) gives the mods to install, who does what, and where to send the logs.
 

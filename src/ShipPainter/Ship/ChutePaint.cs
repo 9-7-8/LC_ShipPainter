@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using BepInEx.Bootstrap;
 using HarmonyLib;
 using UnityEngine;
 
@@ -14,13 +15,22 @@ namespace ShipPainter
     [HarmonyPatch]
     internal static class ChutePaint
     {
+        internal const string Guid = "org.lethalcompanymodding.shipinventoryupdated";
         const string ChuteType = "ShipInventoryUpdated.Scripts.ChuteRetrieve";
         static Type type;
+        internal static bool Found => type != null;
         static readonly List<(Material copy, Color original)> copies = new List<(Material, Color)>();
         static readonly HashSet<int> done = new HashSet<int>();
         static Color? current;
 
-        static bool Prepare() { type = AccessTools.TypeByName(ChuteType); return type != null; }
+        /// <summary>The chute's class, asked of ShipInventory's own DLL (AccessTools.TypeByName would list every type of every loaded
+        /// mod: seconds in a big pack). ShipInventory is a soft dependency of the plugin, so it has loaded by now if it's installed.</summary>
+        static bool Prepare()
+        {
+            if (type == null && Chainloader.PluginInfos.TryGetValue(Guid, out var info) && info.Instance != null)
+                type = info.Instance.GetType().Assembly.GetType(ChuteType);
+            return type != null;
+        }
         static MethodBase TargetMethod() => AccessTools.Method(type, "Awake");
 
         static void Postfix(Component __instance)
