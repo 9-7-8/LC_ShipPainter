@@ -14,6 +14,10 @@ namespace ShipPainter
         // of its hash. Later versions only add after this, so older readers still get what they know.
         const string Prefix = "SP1-";
         const int Version = 2;
+        /// <summary>Longest code read: more than any real code, short enough to refuse junk sent over the network.</summary>
+        const int LongestCode = 600;
+        /// <summary>Bytes of a picture's hash kept in a code (its 32 hex characters).</summary>
+        const int HashBytes = 16;
 
         /// <summary>A surface's pattern or picture.</summary>
         internal struct Look
@@ -110,9 +114,9 @@ namespace ShipPainter
                 ms.WriteByte(l.Kind);
                 if (l.Kind == 0) continue;
                 ms.WriteByte(l.Size);
-                if (l.IsPicture) for (int k = 0; k < 16; k++) ms.WriteByte(Convert.ToByte(l.Hash.Substring(k * 2, 2), 16));
+                if (l.IsPicture) for (int k = 0; k < HashBytes; k++) ms.WriteByte(Convert.ToByte(l.Hash.Substring(k * 2, 2), 16));
             }
-            // extension (0.3.0): how many later slots, a mask of them, their colours
+            // extension block: how many later slots, a mask of them, their colours
             int extra = Slots - BaseSlots, emask = 0;
             for (int i = 0; i < extra; i++) if (this[BaseSlots + i] != null) emask |= 1 << i;
             if (emask != 0)
@@ -131,7 +135,7 @@ namespace ShipPainter
             job = null;
             if (string.IsNullOrWhiteSpace(code)) return false;
             code = code.Trim();
-            if (!code.StartsWith(Prefix, StringComparison.OrdinalIgnoreCase) || code.Length > 600) return false;
+            if (!code.StartsWith(Prefix, StringComparison.OrdinalIgnoreCase) || code.Length > LongestCode) return false;
             byte[] b;
             try
             {
@@ -181,9 +185,9 @@ namespace ShipPainter
                     l.Size = (byte)Math.Min((int)b[at++], Settings.SizeNames.Length - 1);
                     if (l.IsPicture)
                     {
-                        if (at + 16 > b.Length) return -1;
-                        l.Hash = BitConverter.ToString(b, at, 16).Replace("-", "").ToLowerInvariant();
-                        at += 16;
+                        if (at + HashBytes > b.Length) return -1;
+                        l.Hash = BitConverter.ToString(b, at, HashBytes).Replace("-", "").ToLowerInvariant();
+                        at += HashBytes;
                     }
                     else if (!Enum.IsDefined(typeof(PatternId), l.Kind)) l = default;   // a pattern from a later version: none here
                 }

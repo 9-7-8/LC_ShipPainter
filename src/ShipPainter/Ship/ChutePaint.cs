@@ -7,8 +7,7 @@ using UnityEngine;
 
 namespace ShipPainter
 {
-    /// <summary>Paints ShipInventory's chute (QUEUE 5im; her words 2026-12-11: "can we make ship painter also have an option to paint
-    /// the chute for ship inventory when it's installed?"). Soft dependency: nothing happens without ShipInventory
+    /// <summary>Paints ShipInventory's chute. Soft dependency: nothing happens without ShipInventory
     /// (LethalCompanyModding-ShipInventoryUpdated, class ShipInventoryUpdated.Scripts.ChuteRetrieve). The chute is bought and placed
     /// like ship furniture, so it's found when it appears (ChuteRetrieve.Awake, postfix) and on every repaint. Each of its renderers
     /// gets its own copies of its materials, tinted like the ship's other parts; the game's own colour comes back when unpainted.</summary>
@@ -33,6 +32,7 @@ namespace ShipPainter
         }
         static MethodBase TargetMethod() => AccessTools.Method(type, "Awake");
 
+        /// <summary>A chute appeared (bought, or loaded with the save): it gets its own material copies and the paint.</summary>
         static void Postfix(Component __instance)
         {
             try { Adopt(__instance); Paint(); }

@@ -14,6 +14,10 @@ namespace ShipPainter
     internal static class Pictures
     {
         internal const int MaxSide = 1024;
+        /// <summary>JPG quality of the stored copy.</summary>
+        const int JpgQuality = 88;
+        /// <summary>Characters of a picture's hash (the first 16 bytes of its SHA-256, as hex).</summary>
+        const int HashLength = 32;
         internal static string Folder => Path.Combine(Paths.ConfigPath, "ShipPainter", "Pictures");
         static readonly string[] Kinds = { ".png", ".jpg", ".jpeg" };
 
@@ -60,7 +64,7 @@ namespace ShipPainter
                 return Directory.GetFiles(Folder).Where(f => Kinds.Contains(Path.GetExtension(f).ToLowerInvariant()))
                     .Select(Path.GetFileName).OrderBy(n => n, StringComparer.OrdinalIgnoreCase).ToList();
             }
-            catch { return new List<string>(); }
+            catch { return new List<string>(); }   // a folder that can't be listed shows as empty
         }
 
         internal static Entry ByHash(string hash) => hash != null && byHash.TryGetValue(hash, out var e) ? e : null;
@@ -72,7 +76,7 @@ namespace ShipPainter
             if (string.IsNullOrWhiteSpace(file)) return null;
             var path = Path.Combine(Folder, Path.GetFileName(file.Trim()));
             FileInfo fi;
-            try { fi = new FileInfo(path); if (!fi.Exists) return null; } catch { return null; }
+            try { fi = new FileInfo(path); if (!fi.Exists) return null; } catch { return null; }   // a name that can't be a file: no such picture
             if (byFile.TryGetValue(file, out var c) && c.when == fi.LastWriteTimeUtc && c.size == fi.Length) return c.e;
             byte[] jpg;
             try { var bytes = File.ReadAllBytes(path); jpg = IsKept(Path.GetFileName(path), bytes) ? bytes : Shrink(bytes); }
@@ -114,7 +118,7 @@ namespace ShipPainter
 
         /// <summary>A kept picture is used as it is (shrinking it again would change its hash).</summary>
         static bool IsKept(string name, byte[] bytes) => name.StartsWith(KeptPrefix, StringComparison.OrdinalIgnoreCase)
-            && name.Length >= KeptPrefix.Length + 32 && HashOf(bytes) == name.Substring(KeptPrefix.Length, 32).ToLowerInvariant();
+            && name.Length >= KeptPrefix.Length + HashLength && HashOf(bytes) == name.Substring(KeptPrefix.Length, HashLength).ToLowerInvariant();
 
         /// <summary>A picture someone sent: kept only if it really is that picture.</summary>
         internal static Entry AddReceived(string hash, byte[] jpg)
@@ -153,7 +157,7 @@ namespace ShipPainter
             using (var sha = SHA256.Create())
             {
                 var h = sha.ComputeHash(b);
-                return BitConverter.ToString(h, 0, 16).Replace("-", "").ToLowerInvariant();
+                return BitConverter.ToString(h, 0, HashLength / 2).Replace("-", "").ToLowerInvariant();
             }
         }
 
@@ -174,7 +178,7 @@ namespace ShipPainter
                 int w = src.width, h = src.height;
                 float k = Mathf.Min(1f, MaxSide / (float)Mathf.Max(w, h));
                 int nw = Mathf.Max(2, Mathf.RoundToInt(w * k)), nh = Mathf.Max(2, Mathf.RoundToInt(h * k));
-                if (nw == w && nh == h) return src.EncodeToJPG(88);
+                if (nw == w && nh == h) return src.EncodeToJPG(JpgQuality);
                 var rt = RenderTexture.GetTemporary(nw, nh, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
                 var was = RenderTexture.active;
                 try
@@ -184,7 +188,7 @@ namespace ShipPainter
                     var dst = new Texture2D(nw, nh, TextureFormat.RGB24, false);
                     dst.ReadPixels(new Rect(0, 0, nw, nh), 0, 0);
                     dst.Apply();
-                    var jpg = dst.EncodeToJPG(88);
+                    var jpg = dst.EncodeToJPG(JpgQuality);
                     UnityEngine.Object.Destroy(dst);
                     return jpg;
                 }

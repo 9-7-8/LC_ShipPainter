@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.2 (2026-12-25, not released)
+- Code clean-up; no change in behaviour.
+
 ## 0.3.1 (2026-12-24, not released)
 - Starts a little faster in big modpacks: ShipInventory's chute is looked up in ShipInventory itself, not by searching every
   installed mod. Ship Painter now always loads after ShipInventory when both are installed, so the chute is found whatever

@@ -87,11 +87,15 @@ namespace ShipPainter
         static (float floorY, float wallH) Levels()
         {
             var first = split.FirstOrDefault(sp => sp.Renderer != null && sp.Renderer.name == "ShipInside");
-            return first != null && first.WallHeight >= 3f && first.WallHeight <= 5f ? (first.FloorY, first.WallHeight) : (GameFloorY, GameWallH);
+            return first != null && first.WallHeight >= MinWallH && first.WallHeight <= MaxWallH ? (first.FloorY, first.WallHeight) : (GameFloorY, GameWallH);
         }
 
         /// <summary>The game's own ship, measured (v81): the floor 0.304 m up in the ship, the walls 3.93 m high.</summary>
         const float GameFloorY = 0.304f, GameWallH = 3.93f;
+        /// <summary>Wall heights a measured ShipInside may have and still count as the game's own ship.</summary>
+        const float MinWallH = 3f, MaxWallH = 5f;
+        /// <summary>How often the ship is checked for models other mods added.</summary>
+        const float WatchSeconds = 1f;
 
         /// <summary>Splits the renderers not looked at yet; drops the ones another mod has destroyed. True if anything changed.</summary>
         static bool SplitNew()
@@ -111,7 +115,7 @@ namespace ShipPainter
         /// <summary>Once a second, a quick look for models other mods add to the ship later (a window bought, the ship reset).</summary>
         static IEnumerator Watch()
         {
-            var wait = new WaitForSeconds(1f);
+            var wait = new WaitForSeconds(WatchSeconds);
             while (shipNow != null)
             {
                 yield return wait;
@@ -126,6 +130,7 @@ namespace ShipPainter
 
         static void Forget()
         {
+            // the old ship is usually already destroyed with its scene: whatever can't be put back there is gone anyway
             foreach (var s in split) { try { s.Undo(); } catch { } }
             split.Clear();
             seen.Clear();
@@ -205,6 +210,7 @@ namespace ShipPainter
         }
     }
 
+    /// <summary>A lobby's ship has loaded: set up the paint job messages, split the ship once, then paint.</summary>
     [HarmonyPatch(typeof(StartOfRound), nameof(StartOfRound.Start))]
     internal static class ShipLoadedPatch
     {

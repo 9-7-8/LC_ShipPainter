@@ -10,7 +10,7 @@ namespace ShipPainter
     [BepInDependency(ChutePaint.Guid, BepInDependency.DependencyFlags.SoftDependency)]   // loads first, so its chute can be found
     public class Plugin : BaseUnityPlugin
     {
-        public const string Guid = "nine78.shippainter", Name = "Ship Painter", Version = "0.3.1";
+        public const string Guid = "nine78.shippainter", Name = "Ship Painter", Version = "0.3.2";
         internal static ManualLogSource Log;
 
         void Awake()

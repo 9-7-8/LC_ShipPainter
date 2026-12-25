@@ -133,7 +133,7 @@ namespace ShipPainter
             var h = ((RectTransform)root.transform).rect.height;
             panel.localScale = Vector3.one * (h > 1 ? Mathf.Min(1.4f, h * 0.9f / H) : 1f);
             root.gameObject.SetActive(true);
-            // her pick (2026-12-04): the painter starts from what the lobby shows now (it becomes this player's own if they paint)
+            // the painter starts from what the lobby shows now (it becomes this player's own if they paint)
             ownAtOpen = null;
             bool lobby = HostPaint.Lobby != null && (HostPaint.IsHost || Settings.ShowHosts.Value);
             if (lobby && HostPaint.LobbyCode != PaintJob.FromSettings().ToCode())
@@ -293,6 +293,7 @@ namespace ShipPainter
         }
     }
 
+    /// <summary>The pause menu was built: add the Paint ship button and the painter panel to it.</summary>
     [HarmonyPatch(typeof(QuickMenuManager), "Start")]
     internal static class PaintScreenBuildPatch
     {

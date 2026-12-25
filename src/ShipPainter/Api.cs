@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace ShipPainter
 {
-    /// <summary>For other mods (QUEUE 5hr, her standard 2026-12-08: content mods ship a public API). Read and set the ship's
+    /// <summary>For other mods. Read and set the ship's
     /// paint job as a share code, and hear when the ship is repainted. Call these from the main thread. Best effort stability:
     /// documented, and may still change before 1.0. Safe to find by reflection ("ShipPainter.Api"). Since 0.3.0.</summary>
     public static class Api

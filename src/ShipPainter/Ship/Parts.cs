@@ -32,7 +32,7 @@ namespace ShipPainter
             P("Beams", "Beams", new[] { "ShipSupportBeams" }, "HangarShipRoomMetal"),
             P("Railings", "Railings", new[] { "ShipRails", "ShipRailPosts", "CatwalkRailLining" }, "CatwalkRail", "CatwalkRailB", "CatwalkRailBase"),
             P("Thrusters", "Thrusters", new[] { "ThrusterBackLeft", "ThrusterBackRight", "ThrusterFrontLeft", "ThrusterFrontRight" }, "ThrusterOutside", "ThrusterRedSmooth", "ThrusterDarkMetal"),
-            // ShipInventory's chute (her ask 2026-12-11, QUEUE 5im): not part of the ship's model, painted by ChutePaint when it appears
+            // ShipInventory's chute: not part of the ship's model, painted by ChutePaint when it appears
             P("ShipInventoryChute", "ShipInventory chute", new string[0]),
         };
 

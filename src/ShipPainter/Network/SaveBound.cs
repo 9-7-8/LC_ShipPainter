@@ -3,8 +3,7 @@ using HarmonyLib;
 
 namespace ShipPainter
 {
-    /// <summary>The paint job belongs to one save (QUEUE 5io; her words 2026-12-11: "ship painting should not persist after the save has
-    /// been painted"). The host's lobby paint job is kept in the save file (key ShipPainter_PaintJob) when the game saves, and the
+    /// <summary>The paint job belongs to one save. The host's lobby paint job is kept in the save file (key ShipPainter_PaintJob) when the game saves, and the
     /// painter's settings are set from it when a lobby starts: a save painted before shows its paint, a new save starts with the game's
     /// own look. A save from before this version (it has progress but no paint key) keeps the paint the host has now, which is then saved
     /// into it. Fired (the game resets the save): the paint goes back to the game's own look, like the ship's furniture.
@@ -13,6 +12,8 @@ namespace ShipPainter
     internal static class SaveBound
     {
         internal const string Key = "ShipPainter_PaintJob";
+        /// <summary>A key the game writes into every save that has been played: tells an old save from a new one.</summary>
+        const string GameProgressKey = "GroupCredits";
         /// <summary>True while the settings are being set from the save (so that isn't taken as the player repainting).</summary>
         internal static bool Loading;
 
@@ -32,7 +33,7 @@ namespace ShipPainter
                     Set(job);
                     Plugin.Log.LogInfo($"Painted the ship as saved in {file}");
                 }
-                else if (ES3.KeyExists("GroupCredits", file))
+                else if (ES3.KeyExists(GameProgressKey, file))
                     Plugin.Log.LogInfo($"{file} was played before paint jobs were saved with it: it keeps your current paint, saved into it next time the game saves");
                 else
                 {
@@ -55,6 +56,7 @@ namespace ShipPainter
             finally { Loading = false; }
         }
 
+        /// <summary>The game saved: the host keeps the lobby's paint job in the same save file.</summary>
         [HarmonyPatch(typeof(GameNetworkManager), nameof(GameNetworkManager.SaveGame)), HarmonyPostfix]
         internal static void Saved()
         {
@@ -68,6 +70,7 @@ namespace ShipPainter
             catch (Exception e) { Plugin.Log.LogError("Couldn't save the paint job with the save: " + e); }
         }
 
+        /// <summary>The crew was fired and the game reset the save: the paint goes with it.</summary>
         [HarmonyPatch(typeof(GameNetworkManager), nameof(GameNetworkManager.ResetSavedGameValues)), HarmonyPostfix]
         internal static void Fired()
         {

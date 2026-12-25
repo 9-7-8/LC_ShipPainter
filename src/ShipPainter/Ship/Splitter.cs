@@ -35,6 +35,11 @@ namespace ShipPainter
         /// <summary>Ship-relative heights of the floor and the ceiling, in metres.</summary>
         internal float FloorY, WallHeight;
 
+        /// <summary>The walls sit on the edge of the ship's inner room: the room grown by this much (metres, both sides together) holds them.</summary>
+        const float RoomMargin = 0.8f;
+        /// <summary>A mesh with more vertices than this needs 32-bit indices.</summary>
+        const int Max16BitVertices = 65000;
+
         /// <summary>The game's materials that are walls, floors and ceilings.</summary>
         static bool Paintable(Material m) => m != null && (m.name.StartsWith("HangarShipRoomMetal") || m.name.StartsWith("HangarShipFloor") || m.name.StartsWith("HangarShipHull"));
 
@@ -56,8 +61,7 @@ namespace ShipPainter
 
         static Splitter Build(Renderer r, MeshFilter mf, Mesh gameMesh, Mesh mesh, Material[] mats, Bounds room, Transform ship, (float floorY, float wallH)? levels)
         {
-
-            var grown = new Bounds(room.center, room.size + Vector3.one * 0.8f);
+            var grown = new Bounds(room.center, room.size + Vector3.one * RoomMargin);
             var verts = mesh.vertices;
             var tr = r.transform;
             var toShip = Quaternion.Inverse(ship.rotation);
@@ -136,7 +140,7 @@ namespace ShipPainter
                 newMats[g] = m;
                 sp.Parts.Add(new Painted { Surface = surface.Value, Material = m, Original = mats[sub].color, Start = start, Count = pos.Count - start, Game = Saved.From(m) });
             }
-            if (pos.Count > 65000) sp.copy.indexFormat = IndexFormat.UInt32;
+            if (pos.Count > Max16BitVertices) sp.copy.indexFormat = IndexFormat.UInt32;
             sp.copy.SetVertices(pos);
             if (nrm.Count == pos.Count) sp.copy.SetNormals(nrm);
             if (tan.Count == pos.Count) sp.copy.SetTangents(tan);
@@ -160,8 +164,8 @@ namespace ShipPainter
         /// to the viewer's right, and up from the floor, so a wall pattern's bottom sits on the floor. Floors and ceilings: from above.</summary>
         static Vector2 Flat(Vector3 p, Vector3 n, float floorY)
         {
-            if (n.y > 0.7f) return new Vector2(p.x, p.z);
-            if (n.y < -0.7f) return new Vector2(p.x, -p.z);
+            if (n.y > Surfaces.FacingUp) return new Vector2(p.x, p.z);
+            if (n.y < -Surfaces.FacingUp) return new Vector2(p.x, -p.z);
             var right = Mathf.Abs(n.x) >= Mathf.Abs(n.z) ? new Vector3(0, 0, Mathf.Sign(n.x)) : new Vector3(-Mathf.Sign(n.z), 0, 0);
             return new Vector2(Vector3.Dot(p, right), p.y - floorY);
         }

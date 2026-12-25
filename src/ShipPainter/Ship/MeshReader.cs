@@ -40,7 +40,10 @@ namespace ShipPainter
                         case VertexAttribute.Normal: dst.SetNormals(Array.ConvertAll(v, x => (Vector3)x)); break;
                         case VertexAttribute.Tangent: dst.SetTangents(v); break;
                         case VertexAttribute.Color: dst.SetColors(Array.ConvertAll(v, x => (Color)x)); break;
-                        case VertexAttribute.TexCoord0: case VertexAttribute.TexCoord1: case VertexAttribute.TexCoord2: case VertexAttribute.TexCoord3:
+                        case VertexAttribute.TexCoord0:
+                        case VertexAttribute.TexCoord1:
+                        case VertexAttribute.TexCoord2:
+                        case VertexAttribute.TexCoord3:
                             int ch = a.attribute - VertexAttribute.TexCoord0;
                             if (a.dimension <= 2) dst.SetUVs(ch, Array.ConvertAll(v, x => (Vector2)x)); else dst.SetUVs(ch, v);
                             break;
@@ -85,9 +88,15 @@ namespace ShipPainter
             var v = new Vector4(0, 0, 0, 1);
             int size = f switch
             {
-                VertexAttributeFormat.Float32 => 4, VertexAttributeFormat.UInt32 => 4, VertexAttributeFormat.SInt32 => 4,
-                VertexAttributeFormat.Float16 => 2, VertexAttributeFormat.UNorm16 => 2, VertexAttributeFormat.SNorm16 => 2,
-                VertexAttributeFormat.UInt16 => 2, VertexAttributeFormat.SInt16 => 2, _ => 1,
+                VertexAttributeFormat.Float32 => 4,
+                VertexAttributeFormat.UInt32 => 4,
+                VertexAttributeFormat.SInt32 => 4,
+                VertexAttributeFormat.Float16 => 2,
+                VertexAttributeFormat.UNorm16 => 2,
+                VertexAttributeFormat.SNorm16 => 2,
+                VertexAttributeFormat.UInt16 => 2,
+                VertexAttributeFormat.SInt16 => 2,
+                _ => 1,
             };
             for (int k = 0; k < dim && k < 4; k++)
             {
@@ -100,9 +109,12 @@ namespace ShipPainter
                     VertexAttributeFormat.SNorm8 => Math.Max(-1f, (sbyte)d[p] / 127f),
                     VertexAttributeFormat.UNorm16 => BitConverter.ToUInt16(d, p) / 65535f,
                     VertexAttributeFormat.SNorm16 => Math.Max(-1f, BitConverter.ToInt16(d, p) / 32767f),
-                    VertexAttributeFormat.UInt8 => d[p], VertexAttributeFormat.SInt8 => (sbyte)d[p],
-                    VertexAttributeFormat.UInt16 => BitConverter.ToUInt16(d, p), VertexAttributeFormat.SInt16 => BitConverter.ToInt16(d, p),
-                    VertexAttributeFormat.UInt32 => BitConverter.ToUInt32(d, p), _ => BitConverter.ToInt32(d, p),
+                    VertexAttributeFormat.UInt8 => d[p],
+                    VertexAttributeFormat.SInt8 => (sbyte)d[p],
+                    VertexAttributeFormat.UInt16 => BitConverter.ToUInt16(d, p),
+                    VertexAttributeFormat.SInt16 => BitConverter.ToInt16(d, p),
+                    VertexAttributeFormat.UInt32 => BitConverter.ToUInt32(d, p),
+                    _ => BitConverter.ToInt32(d, p),
                 };
             }
             return v;

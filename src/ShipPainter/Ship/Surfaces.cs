@@ -8,6 +8,8 @@ namespace ShipPainter
     internal static class Surfaces
     {
         internal static readonly Surface[] All = { Surface.Walls, Surface.Floor, Surface.Ceiling, Surface.Outside };
+        /// <summary>A triangle whose normal points up (or down) at least this much is a floor (or ceiling), not a wall.</summary>
+        internal const float FacingUp = 0.7f;
 
         internal static string Label(Surface s) => s switch
         {
@@ -24,8 +26,8 @@ namespace ShipPainter
         {
             bool inside = roomGrown.Contains(mid) && Vector3.Dot(normal, room.center - mid) > 0f;
             if (!inside) return Surface.Outside;
-            if (normal.y > 0.7f) return Surface.Floor;
-            if (normal.y < -0.7f) return Surface.Ceiling;
+            if (normal.y > FacingUp) return Surface.Floor;
+            if (normal.y < -FacingUp) return Surface.Ceiling;
             return Surface.Walls;
         }
     }
