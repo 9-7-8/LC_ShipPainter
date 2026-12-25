@@ -8,103 +8,62 @@
 ![who needs it: everyone who wants to see it](https://img.shields.io/badge/who%20needs%20it-everyone%20who%20wants%20to%20see%20it-d6409f?style=flat-square&labelColor=1d1f24)
 [![licence: GPL-3.0](https://img.shields.io/badge/licence-GPL--3.0-d6409f?style=flat-square&labelColor=1d1f24)](https://github.com/9-7-8/LC_ShipPainter/blob/HEAD/LICENSE)
 
-**Your crew lives in that ship. Make it look like home.** Ship Painter lets you repaint the Lethal Company ship right in the game:
-pink walls with hearts, a wood plank floor, a starry ceiling, wainscot panels, a green hull outside, or **your own picture as
-wallpaper**. Open the pause menu, click **Paint ship**, and every change shows on the ship around you as you drag the colour.
-The whole crew sees the same ship, pictures included, and anyone can repaint it.
+**Your crew lives in that ship. Make it look like home.** Ship Painter lets you repaint the Lethal Company ship in the game: pink walls with hearts, a wood plank floor, a starry ceiling, wainscot panels, a green hull outside, or **your own picture as wallpaper**. Open the pause menu, click **Paint ship**, and every change shows on the ship around you as you drag the colour. The whole crew sees the same ship, and anyone can repaint it.
 
 ![Pink walls with hearts and a wood plank floor](https://raw.githubusercontent.com/9-7-8/LC_ShipPainter/main/docs/screenshots/hearts-planks.jpg)
 
-## Why install it
-
-- **Make the ship yours.** Hours of every run are spent in that grey metal box. Give it a colour scheme your crew will recognise.
-- **Cute or creepy, your call.** Pastel hearts and stars, cosy wood and wainscot, or blood-red walls and dark lights.
-- **Anime wallpaper, posters, memes:** drop any PNG or JPG into a folder and put it on the walls, floor, ceiling or hull.
-- **Live preview.** The menu's dark background goes away while you paint, so the ship itself is the preview.
-- **Everyone sees it.** One paint job for the whole lobby, pictures and all: whoever paints last repaints the ship for every player who has the mod.
-- **Light on performance.** The ship is prepared once per lobby (about 50 ms); a colour change only changes a colour.
-
 ## Problems this solves
-
 - "How do I change the colour of my ship in Lethal Company?" without a texture pack or editing files
 - The ship's inside walls look the same in every game, every lobby, every video
 - Wanting a custom ship interior or wallpaper (anime, a logo, a meme) on the ship walls
 - Wanting matching crew colours on the ship for a stream or a friend group
-- Ship colour mods that need a web page or extra libraries just to pick a colour
+- Ship colour mods that need a web page or extra libraries to pick a colour
 
-## What you can paint
-
+## What you get
+- **Paint from the pause menu.** Click **Paint ship**, pick a surface, drag the colour. The ship around you is the preview.
 - **Inside walls, floor, ceiling and the outside hull**, each in its own colour.
 - **The six ceiling lights**, all at once or one by one.
-- **The ship's parts**: doors, door buttons, desk, control panel, monitors, terminal, charger, storage closet, bunk beds, beams,
-  railings and thrusters. Each part changes only on your ship: the same materials elsewhere in the game keep their colour.
-- **Game's colour** puts any of them back to the game's own look.
+- **The ship's parts**: doors, door buttons, desk, control panel, monitors, terminal, charger, storage closet, bunk beds, beams, railings and thrusters.
+- **Patterns** on the walls, floor, ceiling and hull, tinted by the colour: Stripes, Pinstripes, Checks, Dots, Hearts, Stars, Wainscot, Crown moulding, Wood planks, Square tiles, Diamonds. Four sizes.
+- **Your own pictures as wallpaper.** Click **Pictures folder**, drop PNG or JPG files in it, and they appear in the pattern list.
+- **Everyone sees the same ship**, pictures included. Whoever paints last repaints it for the whole lobby.
+- **Each save has its own paint job.** A new save starts with the game's own look. Getting fired puts the game's look back.
+- **Share codes**: **Copy code** gives a short code (`SP1-...`), and a friend's **Paste code** gives them your ship.
+- **Game's colour** puts anything back to the game's own look.
 
 ![Every part of the ship in its own colour](https://raw.githubusercontent.com/9-7-8/LC_ShipPainter/main/docs/screenshots/parts.jpg)
 
-## Patterns and your own pictures
-
-On the inside walls, floor, ceiling and outside, pick a pattern with **<** and **>**, tinted by that surface's colour:
-**Stripes, Pinstripes, Checks, Dots, Hearts, Stars, Wainscot, Crown moulding, Wood planks, Square tiles, Diamonds**. Choose how
-big with **Size** (Huge, Large, Medium, Small). Wainscot and crown moulding always fit the wall, with the baseboard on the floor.
-
 ![Wainscot walls and a checked floor](https://raw.githubusercontent.com/9-7-8/LC_ShipPainter/main/docs/screenshots/wainscot.jpg)
-
-**Your own wallpaper:** click **Pictures folder**, drop PNG or JPG pictures in it, and they appear in the same list. The colour
-tints them too (white keeps the picture's own colours). Big pictures are shrunk to 1024 pixels so they stay quick to load and send.
 
 ![A picture as wallpaper on the walls](https://raw.githubusercontent.com/9-7-8/LC_ShipPainter/main/docs/screenshots/picture.jpg)
 
-![The painter in the pause menu](https://raw.githubusercontent.com/9-7-8/LC_ShipPainter/main/docs/screenshots/painter.jpg)
-
-## Outside too
-
-Paint the hull, the railings and the thrusters, with patterns on the hull, so your ship stands out when it lands.
-
 ![The ship landed, painted green with stripes and yellow railings](https://raw.githubusercontent.com/9-7-8/LC_ShipPainter/main/docs/screenshots/outside.jpg)
 
-## Share your paint job
+## What it needs
+- Lethal Company v81 and BepInEx. Nothing else is required.
+- **Everyone who wants to see the paint needs the mod.** Players without it see the game's ship. If the host doesn't have it, everyone sees their own paint job.
+- Works with **ShipWindows**, **Wider Ship** and **2 Story Ship** (their ships are painted too), **LethalConfig**, and **ShipInventory Updated** (its chute can be painted).
 
-**Copy code** puts your whole paint job on the clipboard as a short code (`SP1-...`); a friend clicks **Paste code** and has your
-ship. Pictures travel as a fingerprint in the code, so your friend sees one only if they have the same picture file.
+## Settings
+Everything the painter does is also a setting, in the BepInEx config file or in LethalConfig in game. Rather keep your own colours in other people's lobbies? Switch off `ShowHostsPaintJob`: you see your own, and your changes aren't sent.
 
-## Playing with friends
-
-- **Everyone sees the same ship.** A lobby starts with the host's paint job; when anyone closes the painter with changes, their
-  paint job becomes the whole lobby's, pictures included (sent to each player once, in small pieces). The last change wins.
-- The painter opens on what the lobby shows now, so you change just the thing you want; only you see your edits until you
-  close it. If you paint, that look becomes your own saved paint job; if you only look, your own stays as it was.
-- Rather keep your own colours in other people's lobbies? Switch off `ShowHostsPaintJob` in the config (or in LethalConfig): you
-  see your own, and your changes aren't sent.
-- Players without the mod just see the game's ship. If the host doesn't have it, everyone sees their own.
-- **Two people playing together hasn't been tested by people yet** (only by two copies of the game on one PC; see Testing). If you
-  try it, please tell us how it went.
-
-## Compatibility
-
-- **ShipWindows**: its ship with windows is painted too, inside and out, and windows added later are picked up.
-- **LethalConfig** (optional): every setting in game.
-- Only the ship itself is painted: furniture bought from the store keeps its look, and nothing is hidden.
-- **Wider Ship** and **2 Story Ship** (alone or together): their bigger ships are painted, patterns and pictures included. A few of
-  2 Story Ship's own walls use its own material and keep their look.
+## Known limits
+- Only the ship itself is painted. Furniture bought from the store keeps its look, and nothing is hidden.
+- Patterns and pictures go on the four big surfaces, not on the parts.
+- A share code names a picture by a fingerprint, so a friend who pastes your code sees the picture only if they have the same file. In a lobby, pictures are sent for you.
+- Pictures are shrunk to at most 1024 pixels on the longer side.
+- A few of 2 Story Ship's own walls keep their look.
 
 ## Links
-
-- Source code: [LC_ShipPainter on GitHub](https://github.com/9-7-8/LC_ShipPainter)
+- Source code and developer notes: [LC_ShipPainter on GitHub](https://github.com/9-7-8/LC_ShipPainter)
 - Bugs and ideas: [GitHub issues](https://github.com/9-7-8/LC_ShipPainter/issues)
 - Based on [ShipColors](https://thunderstore.io/c/lethal-company/p/darmuh/ShipColors/) by darmuh (MIT), without OpenLib.
 
 ## Making a video?
-
-**We'd love to see our mods in YouTube videos!** If you use one, please [open an issue on GitHub](https://github.com/9-7-8/LC_ShipPainter/issues/new) and leave us a comment with the link, so we can watch it.
+**We'd love to see our mods in YouTube videos.** If you use one, please [open an issue on GitHub](https://github.com/9-7-8/LC_ShipPainter/issues/new) and leave us a comment with the link, so we can watch it.
 
 ## Testing
-
-Tested on Lethal Company v81 by its own automated self-test with **one player** (a new save, the painter driven as a player
-would, then landing on Experimentation): colours, lights, parts, patterns, pictures, share codes, and a guest's view with the
-host's paint job and picture fed in locally. Then two copies of the game on one PC over LAN: the guest, with no paint job or
-pictures of its own, got the host's paint job and picture; in 0.2.0, with the Core essentials mods installed, the guest's
-paint job and picture reached the host and the host's reached the guest. **Not yet played by two people.**
+Tested on Lethal Company v81 with its own automated self-test with one player, and with two copies of the game over LAN on one PC: each side's paint job and picture reached the other. The paint job kept in the save has only been tested with one player. Not yet played with a second player: if you try it, please tell us how it went.
 
 <details><summary>Every test run (17)</summary>
 
@@ -129,3 +88,6 @@ paint job and picture reached the host and the host's reached the guest. **Not y
 | 2026-12-03 | 0.1.0 (before release) | v81 | 1 | All our other mods (Company R&D, Suit Tailor, LazyMoons, Crew Expendable, Pegasus in a Jar, Collider Fix, Modpack Harmonizer) | Start, new save, land, die, take off | Every step passed, no errors from Ship Painter |
 
 </details>
+
+## Licence and credits
+GPL-3.0. Based on [ShipColors](https://github.com/darmuh/ShipColors) 0.3.4 by darmuh, under the MIT licence; the notice is in CREDITS.md.
